@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 
 const stringsSource = readFileSync(new URL("../src/lib/strings.ts", import.meta.url), "utf8");
 const chatSource = readFileSync(new URL("../src/components/mc/Hermes.tsx", import.meta.url), "utf8");
+const leadRouteSource = readFileSync(new URL("../src/app/api/lead/route.ts", import.meta.url), "utf8");
 
 test("response delay is always between one and two seconds", () => {
   assert.equal(responseDelayMs(0), 1000);
@@ -22,6 +23,8 @@ test("public chatbot uses the conventional SmartCrew Assistant name", () => {
   assert.match(stringsSource, /hermesName: "مساعد سمارت كرو"/);
   assert.match(stringsSource, /hermesName: "SmartCrew Assistant"/);
   assert.doesNotMatch(stringsSource, /hermesName: "هيرميس"|hermesName: "Hermes"/);
+  assert.match(leadRouteSource, /ليد جديد من مساعد سمارت كرو/);
+  assert.doesNotMatch(leadRouteSource, /ليد جديد من هيرميس/);
 });
 
 test("conversation persists for the browser tab session, not permanently on the device", () => {

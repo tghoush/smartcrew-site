@@ -116,7 +116,7 @@ async function notifyTelegram(lead: LeadPayload): Promise<boolean> {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const text = [
     lead.source === "hermes"
-      ? "🤖 <b>ليد جديد من هيرميس — سمارت كرو</b>"
+      ? "🤖 <b>ليد جديد من مساعد سمارت كرو</b>"
       : "🟢 <b>ليد جديد — سمارت كرو</b>",
     `👤 ${esc(lead.name)} — ${esc(lead.company)}`,
     `🎯 ${esc(lead.focus)} · فريق ${esc(lead.teamSize)}`,
