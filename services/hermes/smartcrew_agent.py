@@ -68,9 +68,13 @@ def valid_email(value: Any) -> bool:
 
 
 def detect_language(text: str) -> str:
+    # Any meaningful Arabic script is a stronger signal than Latin brand names
+    # embedded in an otherwise Arabic message.
     arabic = len(re.findall(r"[\u0600-\u06FF]", text or ""))
     latin = len(re.findall(r"[A-Za-z]", text or ""))
-    return "en" if latin > arabic else "ar"
+    if arabic >= 2:
+        return "ar"
+    return "en" if latin else "ar"
 
 
 def ready_for_submission(state: dict[str, Any]) -> bool:

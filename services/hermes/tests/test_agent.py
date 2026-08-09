@@ -93,6 +93,10 @@ class ModelBoundaryTests(unittest.TestCase):
     def test_language_detection_uses_visitor_text(self):
         self.assertEqual(detect_language("How much does it cost?"), "en")
         self.assertEqual(detect_language("شو بتعملوا؟"), "ar")
+        self.assertEqual(
+            detect_language("اسمي أحمد من شركة SmartCrew International ورقمي 0790000000"),
+            "ar",
+        )
 
 
 class SessionStoreTests(unittest.TestCase):
