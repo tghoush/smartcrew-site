@@ -1,0 +1,1142 @@
+/* ============================================================================
+   SMARTCREW — MISSION CONTROL
+   Design language: spacex.com. Monochrome, full-bleed media slides.
+
+   The discipline here is subtraction. What makes a page feel like this is the
+   quiet — full-bleed image, one headline low in the frame, air around it — not
+   a costume of brackets, coordinates and counters. If an element does not carry
+   meaning the reader needs, it does not go on the page.
+
+   Rule: no accent colour anywhere in the UI. Colour arrives with the media.
+   Arabic never gets uppercase or letter-spacing; line-height never below 1.25.
+   Every asset is local — no CDN, no remote font, no remote image.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- 1. FONTS */
+
+/* Latin display — Space Grotesk */
+@font-face{font-family:'Space Grotesk';src:url('/fonts/space-grotesk-v22-latin-500.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('/fonts/space-grotesk-v22-latin-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+
+/* Arabic display — Alexandria */
+@font-face{font-family:'Alexandria';src:url('/fonts/alexandria-v6-arabic_latin-500.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Alexandria';src:url('/fonts/alexandria-v6-arabic_latin-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Alexandria';src:url('/fonts/alexandria-v6-arabic_latin-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Alexandria';src:url('/fonts/alexandria-v6-arabic_latin-800.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+
+/* Base — Readex Pro. One variable family covering Arabic and Latin across the
+   whole 200–700 range, so every weight is two files instead of seven. Split by
+   script via unicode-range: an Arabic page never downloads the Latin file. */
+@font-face{
+  font-family:'Readex Pro';font-style:normal;font-weight:200 700;font-display:swap;
+  src:url('/fonts/readex-pro-v27-arabic-vf.woff2') format('woff2-variations'),
+      url('/fonts/readex-pro-v27-arabic-vf.woff2') format('woff2');
+  unicode-range:U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face{
+  font-family:'Readex Pro';font-style:normal;font-weight:200 700;font-display:swap;
+  src:url('/fonts/readex-pro-v27-latin-vf.woff2') format('woff2-variations'),
+      url('/fonts/readex-pro-v27-latin-vf.woff2') format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --------------------------------------------------------------- 2. TOKENS */
+
+:root{
+  /* palette — monochrome only */
+  --black:#000;
+  --white:#F0F0FA;
+  --dim:rgba(240,240,250,.62);
+  --faint:rgba(240,240,250,.38);
+  --line:rgba(240,240,250,.16);
+  --line-soft:rgba(240,240,250,.08);
+  --scrim:rgba(0,0,0,.55);
+
+  /* families — Readex Pro is THE face of the site (owner's call, 2026-08-07):
+     one variable family for both scripts, headlines included. The two tokens
+     below stay because the sheet asks for "the Latin face" / "the Arabic face"
+     in ~20 places; both now resolve to the same family, so the whole site
+     changes from here. Space Grotesk and Alexandria are no longer referenced
+     anywhere — their @font-face blocks stay declared but are never fetched. */
+  --f-latin:'Readex Pro';
+  --f-arabic:'Readex Pro';
+  --f-display:var(--f-latin), var(--f-arabic), system-ui, sans-serif;
+  --f-body:'Readex Pro', system-ui, sans-serif;
+  --f-ui:'Readex Pro', system-ui, sans-serif;
+
+  /* display behaviour — switched per language, never per direction */
+  --dsp-lh:.94;
+  --dsp-track:-.012em;
+  --dsp-case:uppercase;
+  --dsp-weight:700;
+  --dsp-scale:1;
+
+  /* small-label behaviour — Arabic drops the tracking */
+  --ui-track:.22em;
+  --ui-case:uppercase;
+
+  /* type scale — calibrated against spacex.com measured live at 1440x900 and
+     390x844 (2026-08-07). What their scale actually does, and ours now too:
+       · body and lead do NOT scale with the viewport — 16px at every width.
+         Only the headline scales. Growing body copy on a wide screen is what
+         made our text read heavier than theirs beside the same image.
+       · labels and button text are 12px everywhere.
+       · headline: hero 60px, section statement 80px on desktop; 36px mobile.
+     Ours carries the ×.9 Arabic scale on top (see :root[lang="ar"]), and the
+     section headline stops at 71px (→64px Arabic) rather than 80px: their
+     statements are two words, ours are whole sentences, and 80px Arabic would
+     fill the frame — the one thing this design refuses to do. */
+  --t-micro:12px;
+  --t-label:12px;
+  --t-body:16px;
+  --t-lead:16px;
+  --t-h3:clamp(16.5px, .5vw + 14px, 21px);
+  --t-h2:clamp(40px, 3.4vw + 20px, 71px);
+  --t-h1:clamp(44px, 2.4vw + 34px, 66px);
+  --t-figure:clamp(38px, 3.2vw + 20px, 74px);
+
+  /* rhythm */
+  --gut:clamp(20px, 5vw, 84px);
+  --nav-h:66px;
+  /* عرض فقرة الشرح عندهم 416px من 1440 — أي ~29% من الشاشة، لا نصفها */
+  --maxread:52ch;
+
+  /* motion */
+  --ease:cubic-bezier(.22,.61,.28,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+
+  /* film grain — a single tiny inline tile, reused everywhere */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  color-scheme:dark;
+}
+
+/* Arabic: no uppercase, no tracking, generous leading, slightly smaller display */
+:root[lang="ar"]{
+  --f-display:var(--f-arabic), var(--f-latin), system-ui, sans-serif;
+  --dsp-lh:1.28;
+  --dsp-track:0;
+  --dsp-case:none;
+  --dsp-scale:.9;
+  --ui-track:0;
+  --ui-case:none;
+  --maxread:44ch;
+}
+
+/* ------------------------------------------------------- 3. RESET AND BASE */
+
+*,*::before,*::after{box-sizing:border-box}
+
+html{
+  background:var(--black);
+  scroll-behavior:smooth;
+  scroll-snap-type:y proximity;
+  -webkit-text-size-adjust:100%;
+}
+/* One scroll = one section. Only where every slide provably fits the viewport,
+   because a mandatory snap on a slide taller than the screen traps the reader
+   in content they cannot scroll to. Below this, snapping relaxes to proximity,
+   and on phones/short windows it turns off entirely (section 21). */
+@media (min-width:900px) and (min-height:700px){
+  html{scroll-snap-type:y mandatory}
+}
+html.is-locked{overflow:hidden}
+
+body{
+  margin:0;
+  background:var(--black);
+  color:var(--white);
+  font-family:var(--f-body);
+  font-size:var(--t-body);
+  line-height:1.62;
+  font-weight:400;
+  /* Latin digits in both languages, always */
+  font-variant-numeric:lining-nums tabular-nums;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+}
+
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+img,video,svg{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+input,textarea,select{font:inherit;color:inherit}
+
+::selection{background:var(--white);color:var(--black)}
+
+:where(a,button,input,[tabindex]):focus-visible{
+  outline:1px solid var(--white);
+  outline-offset:3px;
+}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--black)}
+::-webkit-scrollbar-thumb{background:rgba(240,240,250,.18)}
+::-webkit-scrollbar-thumb:hover{background:rgba(240,240,250,.32)}
+
+/* ---------------------------------------------------------- 4. TYPOGRAPHY */
+
+.dsp{
+  font-family:var(--f-display);
+  font-weight:var(--dsp-weight);
+  line-height:var(--dsp-lh);
+  letter-spacing:var(--dsp-track);
+  text-transform:var(--dsp-case);
+  text-wrap:balance;
+}
+.h1{font-size:calc(var(--t-h1) * var(--dsp-scale))}
+.h2{font-size:calc(var(--t-h2) * var(--dsp-scale))}
+.h3{
+  font-family:var(--f-display);
+  font-weight:var(--dsp-weight);
+  font-size:calc(var(--t-h3) * var(--dsp-scale));
+  line-height:calc(var(--dsp-lh) + .18);
+  letter-spacing:var(--dsp-track);
+  text-transform:var(--dsp-case);
+}
+
+/* narrative body — the page carries plenty of text, so it reads plainly */
+.lead{font-size:var(--t-lead);line-height:1.7;color:var(--dim);max-width:var(--maxread)}
+.body{font-size:var(--t-body);line-height:1.72;color:var(--dim);max-width:var(--maxread)}
+
+/* the one small-label style left: nav, buttons, footer links */
+.label{
+  font-family:var(--f-ui);
+  font-size:var(--t-label);
+  font-weight:500;
+  letter-spacing:var(--ui-track);
+  text-transform:var(--ui-case);
+  line-height:1.6;
+  color:var(--dim);
+}
+
+.micro{font-size:var(--t-micro);color:var(--faint);line-height:1.6}
+
+/* forced Latin — fixed codes and figures, isolated so RTL never reorders them */
+.lat{
+  font-family:var(--f-latin);
+  font-variant-numeric:lining-nums tabular-nums;
+  direction:ltr;
+  unicode-bidi:isolate;
+}
+
+/* ---------------------------------------------------- 5. THE SCENE ENGINE
+   Procedural cinematic backdrops. Each one is a "world": layered soft
+   gradients over pure black, drifting slowly. They stand in for the hosted
+   video and are replaced by it without any layout change.                  */
+
+.scene{position:absolute;inset:0;overflow:hidden;background:var(--black)}
+.scene > i{position:absolute;inset:-12%;display:block;pointer-events:none}
+
+.scene::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:var(--grain);
+  background-size:160px 160px;
+  opacity:.16;
+  mix-blend-mode:overlay;
+}
+
+/* 5.1 HORIZON — deep night, a far light line. */
+.scene--horizon{
+  background:
+    radial-gradient(120% 70% at 50% 62%, rgba(150,175,220,.20) 0%, rgba(20,26,40,.06) 42%, transparent 68%),
+    linear-gradient(180deg, #01020a 0%, #04060f 44%, #01010b 100%);
+}
+.scene--horizon > .l1{
+  background:radial-gradient(60% 22% at 50% 58%, rgba(190,210,255,.30), transparent 70%);
+  animation:breathe 22s var(--ease) infinite;
+}
+.scene--horizon > .l2{
+  background:repeating-linear-gradient(180deg, rgba(240,240,250,.05) 0 1px, transparent 1px 5px);
+  -webkit-mask-image:linear-gradient(180deg, transparent 56%, #000 74%, transparent 100%);
+  mask-image:linear-gradient(180deg, transparent 56%, #000 74%, transparent 100%);
+  opacity:.5;
+  animation:drift-y 30s linear infinite;
+}
+
+/* 5.2 GRID — a floor grid receding into fog. Operations systems. */
+.scene--grid{background:linear-gradient(180deg,#010104 0%,#05060c 60%,#000 100%)}
+.scene--grid > .l1{
+  inset:38% -40% -30% -40%;
+  background:
+    repeating-linear-gradient(90deg, rgba(240,240,250,.22) 0 1px, transparent 1px 84px),
+    repeating-linear-gradient(0deg,  rgba(240,240,250,.22) 0 1px, transparent 1px 84px);
+  transform:perspective(520px) rotateX(74deg);
+  transform-origin:50% 0;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 26%, transparent 78%);
+  mask-image:linear-gradient(180deg, transparent 0%, #000 26%, transparent 78%);
+  opacity:.42;
+  animation:grid-run 18s linear infinite;
+}
+.scene--grid > .l2{background:radial-gradient(70% 34% at 50% 40%, rgba(170,195,255,.20), transparent 70%)}
+.scene--grid > .l3{background:linear-gradient(180deg, rgba(0,0,0,.9) 0%, transparent 30%)}
+
+/* 5.3 SIGNAL — concentric broadcast rings. Marketing & lead qualification. */
+.scene--signal{background:radial-gradient(90% 90% at 72% 34%, #06080f 0%, #000 68%)}
+.scene--signal > .l1{
+  background:repeating-radial-gradient(circle at 72% 34%, rgba(240,240,250,.16) 0 1px, transparent 1px 78px);
+  -webkit-mask-image:radial-gradient(circle at 72% 34%, #000 4%, rgba(0,0,0,.5) 42%, transparent 76%);
+  mask-image:radial-gradient(circle at 72% 34%, #000 4%, rgba(0,0,0,.5) 42%, transparent 76%);
+  animation:pulse-out 9s var(--ease-out) infinite;
+}
+.scene--signal > .l2{
+  background:radial-gradient(28% 28% at 72% 34%, rgba(200,220,255,.34), transparent 72%);
+  animation:breathe 12s var(--ease) infinite;
+}
+.scene--signal > .l3{background:linear-gradient(200deg, transparent 40%, rgba(0,0,0,.86) 100%)}
+
+/* 5.4 VAULT — horizontal strata, an archive seen edge-on. Knowledge bank. */
+.scene--vault{background:linear-gradient(180deg,#000 0%,#06070d 50%,#000 100%)}
+.scene--vault > .l1{
+  background:repeating-linear-gradient(180deg,
+    rgba(240,240,250,.13) 0 1px,
+    transparent 1px 22px,
+    rgba(240,240,250,.05) 22px 23px,
+    transparent 23px 46px);
+  -webkit-mask-image:radial-gradient(120% 70% at 50% 50%, #000 18%, transparent 76%);
+  mask-image:radial-gradient(120% 70% at 50% 50%, #000 18%, transparent 76%);
+  animation:drift-y 40s linear infinite;
+}
+.scene--vault > .l2{
+  background:linear-gradient(180deg, transparent 40%, rgba(185,205,255,.20) 50%, transparent 60%);
+  animation:sweep-v 14s var(--ease) infinite;
+}
+.scene--vault > .l3{background:radial-gradient(90% 46% at 50% 50%, rgba(160,185,240,.14), transparent 72%)}
+
+/* 5.5 SHAFT — slow volumetric light shafts. Process. */
+.scene--shaft{background:linear-gradient(180deg,#000 0%,#04050b 100%)}
+.scene--shaft > .l1{
+  background:repeating-linear-gradient(102deg,
+    transparent 0 60px,
+    rgba(240,240,250,.10) 60px 96px,
+    transparent 96px 190px);
+  -webkit-mask-image:linear-gradient(180deg, #000 0%, rgba(0,0,0,.35) 70%, transparent 100%);
+  mask-image:linear-gradient(180deg, #000 0%, rgba(0,0,0,.35) 70%, transparent 100%);
+  animation:drift-x 34s linear infinite;
+}
+.scene--shaft > .l2{background:radial-gradient(80% 50% at 34% 0%, rgba(190,210,255,.22), transparent 66%)}
+.scene--shaft > .l3{background:linear-gradient(180deg, transparent 46%, rgba(0,0,0,.92) 100%)}
+
+/* 5.6 MATRIX — a fine dot field under a high edge glow. */
+.scene--matrix{background:linear-gradient(180deg,#03040a 0%,#000 74%)}
+.scene--matrix > .l1{
+  background-image:radial-gradient(circle, rgba(240,240,250,.30) .9px, transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(110% 62% at 50% 22%, #000 8%, transparent 72%);
+  mask-image:radial-gradient(110% 62% at 50% 22%, #000 8%, transparent 72%);
+  opacity:.55;
+  animation:drift-diag 46s linear infinite;
+}
+.scene--matrix > .l2{background:radial-gradient(70% 30% at 50% 4%, rgba(200,218,255,.26), transparent 70%)}
+
+/* 5.7 NORTH — one cold source, hard vignette. Proof / Wolfsburg. */
+.scene--north{background:#000}
+.scene--north > .l1{
+  background:
+    radial-gradient(46% 40% at 50% 8%, rgba(215,228,255,.30) 0%, transparent 64%),
+    radial-gradient(120% 80% at 50% 100%, rgba(90,110,160,.12), transparent 62%);
+  animation:breathe 26s var(--ease) infinite;
+}
+.scene--north > .l2{
+  background:repeating-linear-gradient(90deg, rgba(240,240,250,.08) 0 1px, transparent 1px 120px);
+  -webkit-mask-image:linear-gradient(180deg, transparent 10%, #000 50%, transparent 92%);
+  mask-image:linear-gradient(180deg, transparent 10%, #000 50%, transparent 92%);
+}
+.scene--north > .l3{background:radial-gradient(100% 100% at 50% 40%, transparent 40%, rgba(0,0,0,.9) 100%)}
+
+/* 5.8 APPROACH — a landing glow low in frame. Contact. */
+.scene--approach{background:linear-gradient(180deg,#000 0%,#03040a 62%,#06080f 100%)}
+.scene--approach > .l1{
+  background:
+    conic-gradient(from 200deg at 50% 118%,
+      transparent 0deg, rgba(240,240,250,.13) 14deg, transparent 26deg,
+      transparent 44deg, rgba(240,240,250,.13) 56deg, transparent 68deg);
+  -webkit-mask-image:linear-gradient(180deg, transparent 24%, #000 88%);
+  mask-image:linear-gradient(180deg, transparent 24%, #000 88%);
+  animation:breathe 18s var(--ease) infinite;
+}
+.scene--approach > .l2{background:radial-gradient(64% 26% at 50% 104%, rgba(205,222,255,.34), transparent 72%)}
+.scene--approach > .l3{
+  background:repeating-linear-gradient(180deg, rgba(240,240,250,.05) 0 1px, transparent 1px 6px);
+  -webkit-mask-image:linear-gradient(180deg, transparent 60%, #000 100%);
+  mask-image:linear-gradient(180deg, transparent 60%, #000 100%);
+  animation:drift-y 26s linear infinite;
+}
+
+/* ambient keyframes — long, slow, never distracting */
+@keyframes breathe{0%,100%{opacity:.72;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes drift-y{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-46px,0)}}
+@keyframes drift-x{from{transform:translate3d(0,0,0)}to{transform:translate3d(-190px,0,0)}}
+@keyframes drift-diag{from{transform:translate3d(0,0,0)}to{transform:translate3d(-34px,-34px,0)}}
+@keyframes grid-run{from{background-position:0 0,0 0}to{background-position:0 0,0 84px}}
+@keyframes pulse-out{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.5);opacity:0}}
+@keyframes sweep-v{0%{transform:translate3d(0,-46%,0)}100%{transform:translate3d(0,46%,0)}}
+
+/* --------------------------------------------------------- 6. MEDIA SLOTS
+   A slot accepts a hosted <video> the moment one exists. Until then it holds
+   a graded still or a procedural scene. Both parallax identically.         */
+
+.media{position:absolute;inset:0;overflow:hidden;z-index:0;background:var(--black)}
+
+.media__inner{
+  position:absolute;inset:-6% -2%;
+  will-change:transform;
+  transform:translate3d(0, calc(var(--par,0) * 5.2vh), 0) scale(1.045);
+}
+
+.media__frame{position:absolute;inset:0}
+.media__frame video,
+.media__frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+.media--grade img{filter:grayscale(1) contrast(1.32) brightness(.4)}
+.media--grade-deep img{filter:grayscale(1) contrast(1.5) brightness(.26)}
+.media--kenburns .media__frame{animation:kenburns 34s var(--ease) infinite alternate}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.09)}}
+
+/* الشاشة الطولية تُعالَج في القسم ٢١ — بعد تعريف .slide__body، وإلا ابتلع
+   الاختصار `padding:` هناك حشوةَ الشريط هنا. */
+
+/* the scrim that makes text legible over anything */
+.media__scrim{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.66) 0%, rgba(0,0,0,.12) 24%, rgba(0,0,0,.04) 42%, rgba(0,0,0,.78) 86%, rgba(0,0,0,.94) 100%),
+    linear-gradient(to right, var(--scrim) 0%, rgba(0,0,0,.18) 52%, transparent 78%);
+}
+[dir="rtl"] .media__scrim{
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.66) 0%, rgba(0,0,0,.12) 24%, rgba(0,0,0,.04) 42%, rgba(0,0,0,.78) 86%, rgba(0,0,0,.94) 100%),
+    linear-gradient(to left, var(--scrim) 0%, rgba(0,0,0,.18) 52%, transparent 78%);
+}
+
+/* ------------------------------------------------------------ 7. THE SLIDE
+   Media, then one block of content resting low in the frame. Nothing else. */
+
+.deck{position:relative}
+
+.slide{
+  position:relative;
+  min-height:100vh;
+  min-height:100svh;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  isolation:isolate;
+  overflow:hidden;
+}
+
+.slide__body{
+  position:relative;z-index:2;
+  min-height:100vh;
+  min-height:100svh;
+  display:grid;
+  align-items:end;
+  padding:calc(var(--nav-h) + clamp(20px,4vh,40px)) var(--gut) clamp(40px,9vh,96px);
+}
+.slide--center .slide__body{align-items:center}
+
+.slide__content{width:100%;max-width:min(100%, 1180px)}
+
+/* the vertical rhythm inside a slide — set once, not per section */
+.stack{display:grid;gap:clamp(16px,2.6vh,28px);justify-items:start}
+.stack--wide{gap:clamp(20px,3.4vh,40px)}
+
+/* ------------------------------------------------------------- 8. THE NAV */
+
+/* لا شريط ولا لوح شفاف خلف الهيدر أبداً — الموقع المرجعي لا يحمل واحداً،
+   والمستطيل المعتم كان يقطع أعلى المشهد بخطّ أفقي. الهيدر عائم على الصورة. */
+.nav{
+  position:fixed;top:0;inset-inline:0;z-index:80;
+  height:var(--nav-h);
+  display:flex;align-items:center;gap:clamp(14px,2.4vw,32px);
+  padding-inline:var(--gut);
+  transition:opacity .55s var(--ease), transform .55s var(--ease), visibility .55s;
+}
+/* غادرنا الشريحة الأولى: ينسحب الهيدر كاملاً فيبقى المشهد والنصّ والنداء.
+   visibility (لا opacity وحدها) تُخرجه من مسار الـTab أيضاً — عنصر غير مرئي
+   لكنه قابل للتركيز فخّ لمستخدم لوحة المفاتيح. */
+.nav.is-quiet{
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(-12px);
+  pointer-events:none;
+}
+
+.brand{display:inline-flex;align-items:center;gap:10px;flex:none}
+/* the chevron mark never mirrors — it is a mark, not a glyph */
+.brand__mark{flex:none;transform:none}
+.brand__word{display:flex;flex-direction:column;gap:2px}
+.brand__word span{
+  font-family:var(--f-display);
+  font-weight:var(--dsp-weight);
+  font-size:14px;
+  line-height:var(--dsp-lh);
+  letter-spacing:var(--dsp-track);
+  text-transform:var(--dsp-case);
+}
+/* tracking comes from .lat alone, so it never lands on Arabic */
+.brand__word small{font-size:8.5px;color:var(--faint);letter-spacing:.3em;text-transform:uppercase}
+
+.nav__links{display:flex;align-items:center;gap:clamp(14px,1.8vw,28px);margin-inline-start:auto}
+.nav__links a{
+  font-family:var(--f-ui);
+  font-size:var(--t-label);
+  letter-spacing:var(--ui-track);
+  text-transform:var(--ui-case);
+  color:var(--dim);
+  white-space:nowrap;
+  transition:color .25s var(--ease);
+}
+.nav__links a:hover{color:var(--white)}
+@media (max-width:1023px){.nav__links{display:none}}
+
+.nav__actions{display:flex;align-items:center;gap:10px;margin-inline-start:auto}
+.nav__links + .nav__actions{margin-inline-start:clamp(14px,2vw,30px)}
+
+/* the one button: small, outlined, low fill */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:30px;
+  padding:7px 16px;
+  border:1px solid rgba(240,240,250,.42);
+  border-radius:4px;
+  background:rgba(0,0,0,.3);
+  font-family:var(--f-ui);
+  font-size:var(--t-label);
+  font-weight:500;
+  letter-spacing:var(--ui-track);
+  text-transform:var(--ui-case);
+  color:var(--white);
+  white-space:nowrap;
+  transition:background .28s var(--ease), border-color .28s var(--ease), color .28s var(--ease);
+}
+.btn:hover{background:var(--white);border-color:var(--white);color:var(--black)}
+.btn--solid{background:var(--white);border-color:var(--white);color:var(--black)}
+.btn--solid:hover{background:transparent;color:var(--white)}
+.btn--lg{min-height:42px;padding:12px 26px;font-size:var(--t-micro)}
+.btn--quiet{border-color:var(--line);color:var(--dim)}
+.btn--quiet:hover{border-color:var(--white);background:transparent;color:var(--white)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn[disabled]:hover{background:rgba(0,0,0,.3);border-color:rgba(240,240,250,.42);color:var(--white)}
+
+/* The toggle always shows the OTHER language's name, so its script is the
+   opposite of the page's. Style it by script, never by page language:
+   default = Arabic-safe (no caps, no tracking); --lat when the label is Latin. */
+.lang-toggle{min-width:38px;font-family:var(--f-ui);letter-spacing:normal;text-transform:none}
+.lang-toggle--lat{font-family:var(--f-latin);letter-spacing:.1em;text-transform:uppercase}
+
+.menu-btn{
+  display:inline-flex;flex-direction:column;justify-content:center;gap:4px;
+  width:30px;height:30px;padding:0 4px;flex:none;
+}
+.menu-btn i{display:block;height:1px;background:var(--white);transition:width .3s var(--ease)}
+.menu-btn i:nth-child(1){width:100%}
+.menu-btn i:nth-child(2){width:70%;margin-inline-start:auto}
+.menu-btn i:nth-child(3){width:100%}
+.menu-btn:hover i:nth-child(2){width:100%}
+
+/* scroll cue — the only mark left on the hero, because it tells you what to do */
+.cue{display:inline-flex;align-items:center;gap:10px;color:var(--faint)}
+.cue__line{
+  position:relative;display:block;width:1px;height:32px;flex:none;
+  background:linear-gradient(180deg,var(--line),transparent);
+  overflow:hidden;
+}
+.cue__line::after{
+  content:'';position:absolute;inset-inline:0;top:0;height:12px;
+  background:var(--white);
+  animation:cue-run 2.4s var(--ease) infinite;
+}
+@keyframes cue-run{0%{transform:translateY(-14px);opacity:0}30%{opacity:1}100%{transform:translateY(32px);opacity:0}}
+
+/* --------------------------------------------------- 9. FULL-SCREEN MENU */
+
+.menu{
+  position:fixed;inset:0;z-index:95;
+  background:rgba(0,0,0,.94);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  display:grid;
+  grid-template-rows:var(--nav-h) 1fr auto;
+  opacity:0;visibility:hidden;
+  transition:opacity .42s var(--ease), visibility .42s;
+}
+.menu.is-open{opacity:1;visibility:visible}
+.menu__scene{position:absolute;inset:0;z-index:-1;opacity:.5}
+
+.menu__head{display:flex;align-items:center;justify-content:space-between;padding-inline:var(--gut)}
+.menu__close{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--f-ui);font-size:var(--t-label);
+  letter-spacing:var(--ui-track);text-transform:var(--ui-case);
+  color:var(--dim);transition:color .25s var(--ease);
+}
+.menu__close:hover{color:var(--white)}
+
+.menu__nav{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(20px,4vh,48px) var(--gut);
+  gap:clamp(4px,1vh,10px);
+  overflow-y:auto;
+}
+.menu__link{
+  font-family:var(--f-display);
+  font-weight:var(--dsp-weight);
+  font-size:calc(clamp(20px, 2.1vw + 10px, 40px) * var(--dsp-scale));
+  line-height:calc(var(--dsp-lh) + .1);
+  letter-spacing:var(--dsp-track);
+  text-transform:var(--dsp-case);
+  color:var(--dim);
+  width:fit-content;
+  opacity:0;transform:translateY(16px);
+  transition:opacity .5s var(--ease), transform .5s var(--ease), color .28s var(--ease);
+}
+.menu.is-open .menu__link{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 42ms + 90ms)}
+.menu__link:hover{color:var(--white)}
+
+.menu__foot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:clamp(14px,2.4vh,24px) var(--gut) clamp(20px,3vh,32px);
+}
+
+/* ---------------------------------------------------------- 10. THE HERO */
+
+.hero__h1 .l2{color:var(--dim)}
+/* three short claims on one quiet line — content, not ornament */
+.hero__caps{
+  display:flex;flex-wrap:wrap;gap:6px 14px;
+  font-family:var(--f-ui);
+  font-size:var(--t-label);
+  letter-spacing:var(--ui-track);
+  text-transform:var(--ui-case);
+  color:var(--faint);
+}
+.hero__caps span{display:inline-flex;align-items:center;gap:14px}
+.hero__caps span:not(:last-child)::after{content:'';width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.6}
+
+.hero__cta{display:flex;align-items:center;gap:clamp(12px,2vw,22px);flex-wrap:wrap}
+
+.hero__foot{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  width:100%;
+  margin-top:clamp(10px,2vh,22px);
+}
+.hero__trust{font-size:var(--t-micro);color:var(--faint);max-width:64ch}
+
+/* --------------------------------------------------------- 11. LIST FORMS
+   Every list on the page is plain text in columns. No rules, no counters,
+   no markers — the words are the content and nothing frames them.         */
+
+.cols{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0,1fr));
+  gap:clamp(8px,1.4vh,14px) clamp(24px,4vw,72px);
+  width:100%;
+}
+.cols--2{grid-template-columns:repeat(2, minmax(0,1fr))}
+.cols li{font-size:var(--t-body);color:var(--dim);line-height:1.6}
+@media (max-width:899px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.cols,.cols--2{grid-template-columns:1fr}}
+
+/* an inline run of short phrases, separated by air */
+.run{display:flex;flex-wrap:wrap;gap:8px clamp(18px,2.6vw,38px);color:var(--dim);font-size:var(--t-body)}
+
+/* -------------------------------------------------- 12. THE PROBLEM SLIDE */
+
+.prob__grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
+  gap:clamp(28px,5vw,88px);
+  align-items:end;
+  width:100%;
+}
+@media (max-width:959px){.prob__grid{grid-template-columns:1fr;gap:clamp(24px,4vh,36px)}}
+
+/* the calculator — no box, no panel. A question, a slider, an answer. */
+.calc{display:grid;gap:clamp(12px,2vh,18px);width:100%;max-width:440px}
+.calc__q{font-size:var(--t-micro);color:var(--faint);line-height:1.6}
+.calc__read{display:flex;align-items:baseline;gap:8px}
+.calc__read b{
+  font-family:var(--f-latin);
+  font-size:clamp(30px,3vw,48px);
+  font-weight:700;line-height:1;letter-spacing:-.02em;
+}
+/* «ساعة/يوم» is Arabic — no Latin face, no caps, no tracking */
+.calc__read span{
+  font-size:var(--t-micro);
+  letter-spacing:var(--ui-track);
+  text-transform:var(--ui-case);
+  color:var(--faint);
+  font-family:var(--f-body);
+  line-height:1.4;
+}
+.calc__row{display:flex;align-items:center;gap:12px}
+.calc__edge{font-family:var(--f-latin);font-size:10px;color:var(--faint);flex:none}
+
+.calc input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  flex:1;height:22px;background:transparent;cursor:pointer;
+}
+.calc input[type="range"]::-webkit-slider-runnable-track{
+  height:1px;
+  background:linear-gradient(to right, var(--white) var(--fill,0%), var(--line) var(--fill,0%));
+}
+[dir="rtl"] .calc input[type="range"]::-webkit-slider-runnable-track{
+  background:linear-gradient(to left, var(--white) var(--fill,0%), var(--line) var(--fill,0%));
+}
+.calc input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:10px;height:10px;margin-top:-4.5px;
+  background:var(--white);border-radius:50%;
+  transition:transform .2s var(--ease);
+}
+.calc input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.3)}
+.calc input[type="range"]::-moz-range-track{height:1px;background:var(--line)}
+.calc input[type="range"]::-moz-range-progress{height:1px;background:var(--white)}
+.calc input[type="range"]::-moz-range-thumb{width:10px;height:10px;background:var(--white);border:0;border-radius:50%}
+
+.calc__out{font-size:var(--t-micro);color:var(--faint);line-height:1.65}
+.calc__out b{
+  font-family:var(--f-latin);font-weight:700;
+  color:var(--white);font-size:calc(var(--t-micro) + 3px);
+  padding-inline:4px;display:inline-block;
+}
+.calc.is-updating .calc__out b{animation:tick-pop .3s var(--ease)}
+@keyframes tick-pop{0%{transform:translateY(-3px);opacity:.4}100%{transform:none;opacity:1}}
+
+/* ------------------------------------------------- 13. KNOWLEDGE / SPLIT */
+
+.split{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,.7fr);
+  gap:clamp(28px,5vw,90px);
+  align-items:end;
+  width:100%;
+}
+@media (max-width:959px){.split{grid-template-columns:1fr;gap:clamp(22px,4vh,34px)}}
+
+/* ------------------------------------------------------- 14. THE PROCESS
+   Four steps really are a sequence, so these numbers carry meaning.        */
+
+.steps{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:clamp(22px,3vw,52px);
+  width:100%;
+}
+@media (max-width:899px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3.4vh,36px)}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}}
+
+.step__n{
+  font-family:var(--f-latin);
+  font-size:var(--t-micro);
+  font-weight:500;
+  letter-spacing:.22em;
+  color:var(--faint);
+  margin-bottom:clamp(10px,1.6vh,16px);
+}
+.step h3{margin-bottom:8px;color:var(--white)}
+.step p{font-size:var(--t-micro);color:var(--dim);line-height:1.68;max-width:36ch}
+
+/* --------------------------------------------------- 15. OUTCOMES / PROOF */
+
+.grid4{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:clamp(22px,3vw,52px);
+  width:100%;
+}
+@media (max-width:899px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3.4vh,36px)}}
+@media (max-width:520px){.grid4{grid-template-columns:1fr}}
+
+.grid4 h3{margin-bottom:8px}
+.grid4 p{font-size:var(--t-micro);color:var(--dim);line-height:1.68}
+
+.proof__fig{
+  display:block;
+  font-family:var(--f-latin);
+  font-size:var(--t-figure);
+  font-weight:700;line-height:.92;letter-spacing:-.03em;
+  margin-bottom:clamp(8px,1.4vh,14px);
+}
+.proof__fig + p{max-width:26ch}
+
+/* ----------------------------------------------------------- 16. CONTACT */
+
+.contact__actions{display:flex;align-items:center;gap:clamp(12px,2vw,20px);flex-wrap:wrap}
+/* the secondary channels stay subordinate — the one-CTA rule holds */
+.contact__alt{display:flex;align-items:center;gap:clamp(16px,2.6vw,32px);flex-wrap:wrap}
+.contact__alt button,
+.contact__alt a{
+  display:inline-flex;align-items:center;gap:9px;
+  font-family:var(--f-ui);font-size:var(--t-label);
+  letter-spacing:var(--ui-track);text-transform:var(--ui-case);
+  color:var(--faint);
+  transition:color .26s var(--ease);
+}
+.contact__alt button:hover,
+.contact__alt a:hover{color:var(--white)}
+.contact__alt svg{flex:none;opacity:.8}
+
+/* ------------------------------------------------------------ 17. FOOTER */
+
+.foot{
+  position:relative;
+  background:var(--black);
+  padding:clamp(34px,6vh,68px) var(--gut) clamp(26px,4vh,44px);
+  scroll-snap-align:end;
+}
+.foot__top{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(24px,5vw,72px);flex-wrap:wrap}
+.foot__links{display:flex;flex-direction:column;gap:9px}
+.foot__links a{
+  font-family:var(--f-ui);font-size:var(--t-label);
+  letter-spacing:var(--ui-track);text-transform:var(--ui-case);
+  color:var(--faint);transition:color .25s var(--ease);
+}
+.foot__links a:hover{color:var(--white)}
+.foot__bottom{
+  margin-top:clamp(26px,4vh,48px);
+  font-size:var(--t-micro);color:var(--faint);
+}
+
+/* -------------------------------------------------------- 18. LEAD FORM */
+
+.overlay{
+  position:fixed;inset:0;z-index:120;
+  background:var(--black);
+  display:grid;
+  grid-template-rows:var(--nav-h) 1fr auto;
+  animation:overlay-in .42s var(--ease);
+}
+@keyframes overlay-in{from{opacity:0}to{opacity:1}}
+.overlay__scene{position:absolute;inset:0;z-index:0;opacity:.66}
+.overlay__progress{
+  position:absolute;top:0;inset-inline-start:0;height:1px;
+  background:var(--white);z-index:4;
+  transition:width .5s var(--ease);
+}
+.overlay__head{
+  position:relative;z-index:3;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding-inline:var(--gut);
+}
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;flex:none;
+  border:1px solid var(--line);border-radius:4px;
+  color:var(--dim);
+  transition:border-color .25s var(--ease), color .25s var(--ease);
+}
+.icon-btn:hover{border-color:var(--white);color:var(--white)}
+.icon-btn[disabled]{opacity:.35;cursor:not-allowed}
+
+.overlay__steps{
+  position:relative;z-index:3;
+  display:grid;align-items:center;
+  padding:clamp(20px,4vh,48px) var(--gut);
+  overflow:hidden;
+}
+.q{
+  grid-area:1/1;
+  max-width:min(100%, 720px);
+  opacity:0;visibility:hidden;
+  transform:translateY(22px);
+  transition:opacity .48s var(--ease), transform .48s var(--ease-out), visibility .48s;
+  pointer-events:none;
+}
+.q.is-active{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.q.is-above{transform:translateY(-22px)}
+
+.q__title{
+  font-family:var(--f-display);
+  font-weight:var(--dsp-weight);
+  font-size:calc(clamp(21px, 1.6vw + 13px, 36px) * var(--dsp-scale));
+  line-height:calc(var(--dsp-lh) + .16);
+  letter-spacing:var(--dsp-track);
+  text-transform:var(--dsp-case);
+  margin-bottom:clamp(10px,1.6vh,16px);
+}
+.q__hint{font-size:var(--t-micro);color:var(--faint)}
+
+.q__field{position:relative;margin-top:clamp(12px,2vh,20px)}
+.q__input{
+  width:100%;
+  background:transparent;border:0;
+  border-bottom:1px solid var(--line);
+  padding:12px 0;
+  font-family:var(--f-display);
+  font-size:clamp(17px,1.1vw + 12px, 24px);
+  font-weight:500;
+  color:var(--white);
+  outline:none;
+  transition:border-color .3s var(--ease);
+}
+.q__input::placeholder{color:rgba(240,240,250,.24)}
+.q__input:focus{border-bottom-color:var(--white)}
+.q__input.is-ltr{direction:ltr;text-align:start;font-family:var(--f-latin)}
+
+.q__choices{display:grid;gap:8px;margin-top:clamp(12px,2vh,20px);max-width:560px}
+.choice{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:rgba(0,0,0,.3);
+  text-align:start;
+  color:var(--dim);
+  font-size:var(--t-body);
+  transition:border-color .25s var(--ease), color .25s var(--ease), background .25s var(--ease);
+}
+.choice:hover{border-color:rgba(240,240,250,.5);color:var(--white)}
+.choice.is-selected{border-color:var(--white);background:var(--white);color:var(--black)}
+
+.q__error{font-size:var(--t-micro);color:var(--white);opacity:0;height:0;overflow:hidden}
+.q__error.is-shown{
+  opacity:1;height:auto;
+  margin-top:12px;
+  padding-inline-start:11px;
+  border-inline-start:1px solid var(--white);
+  animation:shake .4s var(--ease);
+}
+@keyframes shake{10%,90%{transform:translateX(-1.5px)}30%,70%{transform:translateX(3px)}50%{transform:translateX(-3px)}}
+
+.q__actions{display:flex;align-items:center;gap:16px;margin-top:clamp(18px,3vh,30px);flex-wrap:wrap}
+.q__enter{font-size:var(--t-micro);color:var(--faint)}
+
+.overlay__arrows{
+  position:relative;z-index:3;
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  padding:0 var(--gut) clamp(20px,3.4vh,34px);
+}
+
+.success{max-width:min(100%,720px)}
+.success__title{
+  font-family:var(--f-display);
+  font-weight:var(--dsp-weight);
+  font-size:calc(clamp(28px,2.4vw + 14px,52px) * var(--dsp-scale));
+  line-height:calc(var(--dsp-lh) + .1);
+  letter-spacing:var(--dsp-track);
+  text-transform:var(--dsp-case);
+  margin-bottom:clamp(12px,2vh,18px);
+}
+.success__body{color:var(--dim);font-size:var(--t-lead);line-height:1.7;max-width:52ch}
+.success__box{margin-top:clamp(22px,3.6vh,38px);display:grid;gap:8px;justify-items:start}
+.success__box .big{font-size:var(--t-body);color:var(--white);line-height:1.6}
+.success__box .small{font-size:var(--t-micro);color:var(--faint)}
+.success__box .wa-btn{margin-top:clamp(10px,1.8vh,16px)}
+.success .return{
+  display:inline-block;margin-top:clamp(20px,3.4vh,32px);
+  font-family:var(--f-ui);font-size:var(--t-label);
+  letter-spacing:var(--ui-track);text-transform:var(--ui-case);
+  color:var(--faint);
+  transition:color .25s var(--ease);
+}
+.success .return:hover{color:var(--white)}
+.booking-wrap{margin-top:clamp(18px,3vh,28px);border:1px solid var(--line)}
+.booking-wrap iframe{width:100%;height:min(64vh,620px);border:0;display:block}
+
+/* ------------------------------------------------------ 19. HERMES CHAT */
+
+.hermes-launch{
+  position:fixed;z-index:70;
+  inset-block-end:clamp(16px,3vh,26px);
+  inset-inline-end:clamp(16px,3vw,28px);
+  display:inline-flex;align-items:center;gap:9px;
+  padding:9px 15px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:rgba(0,0,0,.55);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  font-family:var(--f-ui);font-size:var(--t-label);
+  letter-spacing:var(--ui-track);text-transform:var(--ui-case);
+  color:var(--dim);
+  transition:color .26s var(--ease), border-color .26s var(--ease), opacity .3s var(--ease);
+}
+.hermes-launch:hover{color:var(--white);border-color:rgba(240,240,250,.5)}
+@media (max-width:899px){.hermes-launch{padding:8px 12px}}
+
+.hermes{
+  position:fixed;z-index:110;
+  inset-block:0;inset-inline-end:0;
+  width:min(420px, 100vw);
+  background:rgba(0,0,0,.93);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-inline-start:1px solid var(--line);
+  display:grid;grid-template-rows:auto 1fr auto;
+  transform:translateX(102%);
+  transition:transform .48s var(--ease-out);
+}
+[dir="rtl"] .hermes{transform:translateX(-102%)}
+.hermes.is-open{transform:none}
+
+.hermes__head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:clamp(14px,2.4vh,20px) clamp(18px,3vw,24px);
+}
+.hermes__id{display:flex;flex-direction:column;gap:4px}
+.hermes__id b{
+  font-family:var(--f-display);font-weight:var(--dsp-weight);
+  font-size:15px;line-height:var(--dsp-lh);
+  letter-spacing:var(--dsp-track);text-transform:var(--dsp-case);
+}
+.hermes__id span{font-size:var(--t-micro);color:var(--faint)}
+.hermes__body{padding:clamp(8px,2vh,18px) clamp(18px,3vw,24px);overflow-y:auto}
+.hermes__note{font-size:var(--t-body);color:var(--dim);line-height:1.72}
+.hermes__status{font-size:var(--t-micro);color:var(--faint);margin-bottom:14px}
+.hermes__foot{padding:clamp(14px,2.4vh,20px) 0 0;display:grid;gap:10px;justify-items:start}
+
+/* المحادثة — فقاعات بلا صناديق ولا ألوان: الفرق بينهما محاذاة ولون نصّ فقط.
+   الطرف الثاني (الزائر) يُحاذى للنهاية، وهيرميس للبداية — والمنطقي `inset-inline`
+   لا `left/right`، فتنقلب مع العربية وحدها. */
+.hermes__body{display:flex;flex-direction:column;gap:clamp(10px,1.8vh,16px)}
+.bubble{
+  font-size:var(--t-body);line-height:1.7;margin:0;
+  max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.bubble--bot{color:var(--white);align-self:start}
+.bubble--you{
+  color:var(--dim);align-self:end;text-align:end;
+  border-inline-end:1px solid var(--line);padding-inline-end:12px;
+}
+.bubble.is-thinking{color:var(--faint);font-size:var(--t-micro)}
+
+.hermes__ask{
+  display:flex;align-items:end;gap:10px;
+  padding:clamp(12px,2vh,18px) clamp(18px,3vw,24px);
+  border-block-start:1px solid var(--line);
+}
+.hermes__input{
+  flex:1;min-height:38px;max-height:160px;resize:none;
+  background:none;border:0;outline:none;
+  color:var(--white);font-family:var(--f-body);font-size:var(--t-body);line-height:1.6;
+  padding:8px 0;
+}
+.hermes__input::placeholder{color:var(--faint)}
+.hermes__input:disabled{opacity:.5}
+.hermes__ask .btn{flex:none;padding:9px 12px}
+.hermes__ask .btn:disabled{opacity:.35;cursor:default}
+
+/* ------------------------------------------------------------ 20. MOTION */
+
+/* Copy is VISIBLE by default. The hide-then-reveal state only switches on once
+   `deck-live` is set by an inline head script — no flash, and never a blank
+   page if JS or the engine fails. */
+.rv{transition:opacity .78s var(--ease), transform .86s var(--ease-out)}
+html.deck-live .rv{opacity:0;transform:translateY(18px)}
+html.deck-live [data-in="true"] .rv{
+  opacity:1;transform:none;
+  transition-delay:calc(var(--i,0) * 78ms);
+}
+.rv-wipe{transition:clip-path 1.05s var(--ease-out)}
+html.deck-live .rv-wipe{clip-path:inset(0 0 100% 0)}
+html.deck-live [data-in="true"] .rv-wipe{
+  clip-path:inset(0 0 0 0);
+  transition-delay:calc(var(--i,0) * 78ms);
+}
+
+/* ------------------------------------------------------- 21. RESPONSIVE */
+
+@media (max-width:899px){
+  :root{--nav-h:58px}
+  /* snapping a short viewport traps the reader — let it flow */
+  html{scroll-snap-type:none}
+  .slide{min-height:auto}
+  .slide__body{min-height:100svh;padding-bottom:clamp(52px,10vh,90px)}
+}
+@media (max-height:640px) and (min-width:900px){
+  html{scroll-snap-type:none}
+  .slide{min-height:auto}
+}
+@media (max-width:560px){
+  :root{
+    /* no headline override here any more: the base clamps already land on the
+       measured phone values (44px hero / 40px section → 39.6 / 36 in Arabic).
+       Cutting them again here is what left our headlines at ~60% of theirs. */
+    --gut:20px;
+  }
+  .hero__foot{flex-direction:column;align-items:flex-start;gap:14px}
+  .hermes{width:100vw}
+}
+
+/* ------------------------------------------- الشاشة الطولية: نظام سبيس اكس
+   مقيس حيّاً من spacex.com على 390×844 و390×700 (2026-08-07)، لا تقديراً:
+     · الهيرو  = فيديو عمودي حقيقي (‎1080×1920‎، اسم الملف عندهم `..._Vertical`)
+                 بملء الشاشة، والنصّ فوقه — تماماً كالديسكتوب.
+     · البقية  = شريط بعرض الشاشة وارتفاع ‎67vh‎ (قِسناه 565/844 و469/700 —
+                 فالارتفاع مربوط بالشاشة لا بنسبة الكادر)، مصدره كادر عمودي
+                 ‎720×1080‎ (‎2:3‎)، والنصّ تحته على أسود.
+   القصّ يختفي لأن المصدر نفسه عمودي — لا لأننا صغّرنا الشريط.
+   وحتى تجهز النسخ العمودية: الشريط يرجع ‎16:9‎ بعرض الشاشة (‎56.25vw‎)، فالصندوق
+   بنسبة الكادر نفسها ولا يُقصّ منه بكسل — أضعف بصرياً، لكنه صادق. */
+@media (max-aspect-ratio: 4/3){
+  /* البارالاكس والتكبير كانا مساحة تحرّك فوق كادر مقصوص؛ هنا يصيران قصّاً */
+  .media__inner{inset:0;transform:none}
+  .media--kenburns .media__frame{animation:none}
+
+  /* الحالة الافتراضية — كادر أفقي، فشريط بنسبته ثم النصّ تحته.
+     وأسفل الشريط يتلاشى إلى أسود الصفحة بدل حدّ أفقي حادّ يقطع الشريحة نصفين:
+     الثلث الأدنى من الكادر يذوب، والنصّ يبدأ داخل هذا الذوبان لا بعده.
+     المشاهد نفسها تُولَّد بثلث سفلي فارغ معتم حتى يلتقي الاثنان. */
+  .media{
+    top:0;bottom:auto;height:56.25vw;
+    --fade:linear-gradient(180deg, #000 0%, #000 58%, rgba(0,0,0,.5) 82%, transparent 100%);
+    -webkit-mask-image:var(--fade);
+    mask-image:var(--fade);
+  }
+  /* النصّ يبدأ من تحت الشريط مباشرة، وما فضل من الشاشة ينزل أسفله.
+     الرسوّ في الأسفل (align-items:end) هو لغة الديسكتوب حيث الصورة تملأ
+     الإطار خلف النصّ؛ على الهاتف الصورة شريط منفصل، فالرسوّ في الأسفل كان
+     يترك فجوة سوداء ميتة بين الشريط والنصّ — الفراغ محلّه الأسفل لا الوسط. */
+  .slide__body{padding-top:calc(56.25vw * .82 + clamp(14px,2.4vh,26px));align-items:start}
+  .slide--center .slide__body{align-items:start}
+  .media__scrim,
+  [dir="rtl"] .media__scrim{background:none}
+
+  /* وُجد كادر عمودي لهذا المشهد — الشريط يصير 67vh والمصدر يملؤه بلا قصّ */
+  .media--portrait{height:67svh}
+  .slide:has(.media--portrait) .slide__body{padding-top:calc(67svh * .84 + clamp(14px,2.4vh,26px))}
+
+  /* الهيرو وحده بملء الشاشة والنصّ فوقه — تدرّجه يأتي من scrim لا من قناع */
+  #home .media--portrait{
+    height:100svh;
+    -webkit-mask-image:none;
+    mask-image:none;
+  }
+  .slide#home:has(.media--portrait) .slide__body{
+    padding-top:calc(var(--nav-h) + clamp(20px,4vh,40px));
+    /* هنا الصورة تملأ الإطار خلف النصّ، فيرسو النصّ في الأسفل كالديسكتوب */
+    align-items:end;
+  }
+  #home .media--portrait .media__scrim{
+    background:linear-gradient(180deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,.06) 26%, rgba(0,0,0,.08) 44%, rgba(0,0,0,.82) 84%, rgba(0,0,0,.95) 100%);
+  }
+
+  /* شريط ثم نصّ = شريحة أطول من الشاشة؛ التثبيت الإجباري يحبس القارئ */
+  html{scroll-snap-type:none}
+  .slide{min-height:auto}
+}
+
+/* --------------------------------------------------- 22. REDUCED MOTION */
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;scroll-snap-type:none}
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+  }
+  html.deck-live .rv{opacity:1;transform:none}
+  html.deck-live .rv-wipe{clip-path:none}
+  .media__inner{transform:none}
+}
+
+/* ------------------------------------------------------------- 23. PRINT */
+
+@media print{
+  .nav,.menu,.hermes,.hermes-launch,.media,.cue{display:none !important}
+  body{background:#fff;color:#000}
+  .slide{min-height:auto;page-break-inside:avoid}
+}

@@ -1,0 +1,383 @@
+/* كل النصوص عربي/إنجليزي — معتمدة من المالك (سمارت كرو: أنظمة ووكلاء ذكاء اصطناعي، مقرّ فولفسبورغ/ألمانيا، سوق الخليج) */
+
+export type Lang = "ar" | "en";
+
+export type Question =
+  | { key: "name" | "company"; type: "text"; title: string; ph: string; hint?: string }
+  | { key: "focus" | "teamSize"; type: "choice"; title: string; choices: string[]; hint?: string }
+  | { key: "whatsapp"; type: "tel"; title: string; ph: string; hint?: string }
+  | { key: "email"; type: "email"; title: string; ph: string; hint?: string };
+
+/* نصوص طبقة «Mission Control» — تنقّل، تلمتري، وشات هيرميس.
+   النصوص المعتمدة أعلاه لم تتغيّر؛ هذه إضافات واجهة فقط. */
+export interface MissionStrings {
+  menu: string; close: string; menuAria: string; railAria: string;
+  scroll: string; home: string; proof: string; contact: string;
+  areaLabel: string; stepLabel: string; sectionLabel: string;
+  kbItems: string[];
+  hermesName: string; hermesRole: string; hermesCta: string;
+  hermesNote: string; hermesAria: string; hermesStatus: string;
+  /* نصوص لوحة المحادثة — جديدة، تنتظر صياغتك النهائية */
+  chatGreeting: string; chatPlaceholder: string; chatSend: string;
+  chatThinking: string; chatErrOffline: string; chatErrFailed: string;
+  chatRetry: string; chatLog: string;
+  whatsapp: string; deckAria: string;
+}
+
+export interface Strings {
+  mc: MissionStrings;
+  brandName: string; brandSub: string;
+  navAria: string; navLinksAria: string;
+  navWork: string; navProcess: string; navResults: string; navCta: string;
+  langAria: string;
+  heroKicker: string; h1a: string; h1b: string; sub: string;
+  heroCap1: string; heroCap2: string; heroCap3: string;
+  heroTag: string; heroAlt: string; problemAlt: string;
+  opsKicker: string; opsHint: string; opsLive: string; opsAria: string; opsTabsAria: string;
+  opsUnit: string; opsLoad: string;
+  calcQ: string; calcAria: string; calcHUnit: string; calcOutPrefix: string; calcOutSuffix: string;
+  cta: string; micro: string; trust: string;
+  probKicker: string; probH: string; probP: string;
+  prob1: string; prob2: string; prob3: string; prob4: string;
+  stepsKicker: string; stepsH: string;
+  step1t: string; step1p: string; step2t: string; step2p: string; step3t: string; step3p: string; step4t: string; step4p: string;
+  benKicker: string; benH: string;
+  ben1t: string; ben1p: string; ben2t: string; ben2p: string; ben3t: string; ben3p: string; ben4t: string; ben4p: string;
+  offerKicker: string; offerH: string; offerP: string;
+  offer1: string; offer2: string; offer3: string;
+  stream1: string; stream2: string; stream3: string;
+  belt1: string[]; belt2: string[]; belt3: string[];
+  s2k: string; s2h: string; s2p: string;
+  clientsLabel: string; proofAria: string;
+  proof1: string; proof2: string; proof3: string; proof4: string;
+  footTag: string; toggle: string;
+  ok: string; enterHint: string;
+  required: string; badEmail: string; badTel: string;
+  successKicker: string; successTitle: string; successBody: string;
+  formAria: string;
+  fallbackBig: string; fallbackSmall: string; waBtn: string; returnLink: string;
+  sending: string; sendFailed: string; rateLimited: string;
+  questions: Question[];
+}
+
+/* NBSP داخل عبارات micro: يمنع كسر السطر داخل العبارة الواحدة */
+export const STRINGS: Record<Lang, Strings> = {
+  ar: {
+    mc: {
+      menu: "القائمة",
+      close: "إغلاق",
+      menuAria: "قائمة الأقسام",
+      railAria: "التنقّل بين الشرائح",
+      scroll: "مرّر",
+      home: "الرئيسية",
+      proof: "الإثبات",
+      contact: "التواصل",
+      areaLabel: "مجال",
+      stepLabel: "خطوة",
+      sectionLabel: "قسم",
+      kbItems: ["منتجاتك", "أسعارك", "نبرتك", "إجراءاتك", "أفضل ما نجح"],
+      hermesName: "هيرميس",
+      hermesRole: "مساعد سمارت كرو",
+      hermesCta: "تحدّث مع هيرميس",
+      hermesNote:
+        "هيرميس مساعدنا داخل الموقع: يجيب عن أسئلتك ويحجز لك مكالمتك مباشرة. يُفعَّل هنا قريباً — وحتى ذلك الحين، احجز مكالمتك من النموذج أو راسلنا على واتساب ونردّ اليوم.",
+      hermesAria: "لوحة محادثة هيرميس",
+      hermesStatus: "قيد التفعيل",
+      chatGreeting: "أهلاً. اسألني عن أي شيء يخصّ عملك، وإن ناسبك نحجز لك مكالمة استكشافية من هنا مباشرة.",
+      chatPlaceholder: "اكتب رسالتك…",
+      chatSend: "إرسال",
+      chatThinking: "يكتب…",
+      chatErrOffline: "هيرميس غير متاح الآن. احجز مكالمتك من النموذج أو راسلنا على واتساب ونردّ اليوم.",
+      chatErrFailed: "تعذّر الوصول. جرّب مرة أخرى.",
+      chatRetry: "إعادة المحاولة",
+      chatLog: "سجلّ المحادثة",
+      whatsapp: "واتساب",
+      deckAria: "أقسام الصفحة",
+    },
+    brandName: "سمارت كرو",
+    brandSub: "SMARTCREW",
+    navAria: "التنقل الرئيسي",
+    navLinksAria: "أقسام الصفحة",
+    navWork: "الحل",
+    navProcess: "كيف نعمل",
+    navResults: "النتائج",
+    navCta: "ابدأ الآن",
+    langAria: "Switch to English",
+    heroKicker: "سمارت كرو · أنظمة ووكلاء ذكاء اصطناعي لشركتك",
+    h1a: "فريقك يقود.",
+    h1b: "والذكاء الاصطناعي ينفّذ بلا توقّف.",
+    sub: "كل مهمة في شركتك تبدأ من الصفر، لأن خبرتها مبعثرة بين الموظفين والملفات. نجمعها في مكان واحد، ونبني فوقها أنظمة ووكلاء ينفّذون المتكرّر — وأنت تعتمد.",
+    heroCap1: "يبني بنك معرفتك",
+    heroCap2: "يشغّل عملياتك",
+    heroCap3: "ينفّذ بلا توقّف",
+    heroTag: "تمّت المراجعة والاعتماد",
+    heroAlt: "فريق عمل يراجع سير العمليات على أجهزة الحاسوب",
+    problemAlt: "فريق يعمل حول طاولة مزدحمة بالأجهزة والمهام",
+    opsKicker: "مجالاتنا",
+    opsHint: "اختر مجالاً لترى ماذا نبني فيه",
+    opsLive: "عرض تفاعلي",
+    opsAria: "لوحة مجالات تفاعلية",
+    opsTabsAria: "اختر مجال العمل",
+    opsUnit: "مهمة في المجال",
+    opsLoad: "جاهزية المجال",
+    calcQ: "كم ساعة يصرف فريقك يومياً على المهام المتكررة؟",
+    calcAria: "ساعات المهام المتكررة يومياً",
+    calcHUnit: "ساعة/يوم",
+    calcOutPrefix: "أي ما يعادل ",
+    calcOutSuffix: " ساعة عمل كل سنة تذهب للروتين.",
+    cta: "احجز مكالمة استكشافية مجانية",
+    micro: "30 دقيقة · مجانية بالكامل · بدون أي التزام",
+    trust: "مقرّنا فولفسبورغ، ألمانيا · مكرّسون لأعمال الخليج والشرق الأوسط",
+    probKicker: "المشكلة",
+    probH: "كل مهمة تبدأ من الصفر.",
+    probP: "انتبه متى تُنجز شركتك مهمة متكرّرة: عرض عمل، إعلان، تقرير، ردّ على عميل. المعرفة موجودة، لكنها مبعثرة بين الموظفين والملفات والمحادثات — فيضيع الوقت في تجميعها من جديد كل مرة، وتختلف النتيجة من موظف لآخر، وتخرج مع من يترك الشركة.",
+    prob1: "أين السعر المعتمد؟", prob2: "ماذا قلنا آخر مرة؟", prob3: "ما نبرة علامتنا؟", prob4: "أين ذلك الملف؟",
+    stepsKicker: "كيف نعمل",
+    stepsH: "أربع خطوات، ويبدأ التنفيذ.",
+    step1t: "نمسح مسار عملك", step1p: "بدقّة، خطوة بخطوة — نفهم كيف يتدفّق العمل فعلاً.",
+    step2t: "نبني بنك معرفتك", step2p: "ناتج المسح: كل خبرة شركتك مجمّعة ومنظّمة في مكان واحد.",
+    step3t: "نركّب الأنظمة والوكلاء", step3p: "للأجزاء القابلة للأتمتة، ومهارات Claude تدعم 50–70% من أي دور مكتبي.",
+    step4t: "أنت تراجع وتعتمد", step4p: "كل شيء يمرّ عليك قبل أن يخرج. تبقى المسيطر.",
+    benKicker: "لماذا سمارت كرو",
+    benH: "نتائج تشوفها، لا وعود.",
+    ben1t: "الوقت يعود لفريقك", ben1p: "لا إعادة من الصفر — المهام تُنجز من بنك معرفتك في دقائق.",
+    ben2t: "تنفيذ لا يتوقف", ben2p: "أنظمة ووكلاء يعملون على مدار الساعة، حتى وأنت نائم.",
+    ben3t: "معرفتك تبقى لك", ben3p: "محفوظة في الشركة، لا تخرج مع من يترك العمل.",
+    ben4t: "أنت المسيطر", ben4p: "كل شيء يمرّ بمراجعتك واعتمادك قبل النشر.",
+    offerKicker: "ابدأ اليوم",
+    offerH: "مكالمة استكشافية مجانية.",
+    offerP: "30 دقيقة نفهم فيها عملك ونعطيك خطة أتمتة واضحة — بمعايير ألمانية وحماية بيانات أوروبية، وبدون أي التزام.",
+    offer1: "مجانية بالكامل", offer2: "بدون أي التزام", offer3: "بخطة عملية تخرج فيها",
+    stream1: "أنظمة التشغيل", stream2: "التسويق وتأهيل العملاء", stream3: "بنك المعرفة ودعم الفريق",
+    belt1: ["جرد ومخزون", "متابعة الإنتاج الحيّ", "لوحات تشغيل", "سير عمل داخلي", "تقارير آلية", "متابعة مهام"],
+    belt2: ["إنتاج محتوى", "حملات فيديو AI", "حملات صور AI", "تأهيل العملاء", "فرز الليدز", "ردود آلية"],
+    belt3: ["بنك المعرفة", "مهارات Claude", "عروض عمل", "صياغة مستندات", "دعم الأدوار", "أرشفة منظّمة"],
+    s2k: "الحل",
+    s2h: "نبني بنك معرفتك، ويشتغل فوقه كل شيء.",
+    s2p: "نبدأ بمسح دقيق لمسار عملك، فنجمع خبرتك المبعثرة في مكان واحد منظّم: منتجاتك، أسعارك، نبرتك، إجراءاتك، وأفضل ما نجح. بعده لا شيء يبدأ من الصفر — الأنظمة والوكلاء ومهارات Claude تسحب منه مباشرة، فتُنجز المهمة في دقائق بدل ساعات، بنفس الجودة، وتبقى معرفتك ملك الشركة.",
+    clientsLabel: "مقرّنا فولفسبورغ، ألمانيا · مكرّسون لأعمال الخليج والشرق الأوسط",
+    proofAria: "مؤشرات الثقة والخدمة",
+    proof1: "سنوات خبرة في بناء الأنظمة الرقمية",
+    proof2: "حماية بيانات بمعايير أوروبية",
+    proof3: "مضاعفة إنتاجية خط الإنتاج بالمتابعة الحيّة",
+    proof4: "تنفيذ مستمر عبر الأنظمة والوكلاء",
+    footTag: "من فولفسبورغ إلى الخليج · أنظمة بمعايير أوروبية",
+    toggle: "EN",
+    ok: "حسنًا",
+    enterHint: "اضغط Enter ↵",
+    required: "هذا الحقل مطلوب",
+    badEmail: "يرجى إدخال بريد إلكتروني صحيح",
+    badTel: "يرجى إدخال رقم صحيح",
+    successKicker: "الخطوة الأخيرة",
+    successTitle: "تم الاستلام.",
+    successBody: "استلمنا طلبك — فريقنا يتواصل معك اليوم لتحديد موعد مكالمتك الاستكشافية المجانية.",
+    formAria: "نموذج حجز مكالمة استكشافية",
+    fallbackBig: "فريقنا يتواصل معك اليوم عبر واتساب أو البريد لتحديد الموعد.",
+    fallbackSmall: "لا خطوات إضافية — رسالتك وصلت.",
+    waBtn: "أو راسلنا مباشرة على واتساب",
+    returnLink: "العودة إلى الصفحة",
+    sending: "جارٍ الإرسال…",
+    sendFailed: "تعذّر الإرسال — تحقق من اتصالك وحاول مجدداً، أو راسلنا على واتساب.",
+    rateLimited: "محاولات كثيرة خلال دقيقة — انتظر قليلاً ثم أعد المحاولة.",
+    questions: [
+      { key: "name", type: "text", title: "ما اسمك الكامل؟", ph: "اكتب اسمك هنا" },
+      { key: "company", type: "text", title: "ما اسم شركتك؟", ph: "اسم الشركة" },
+      { key: "focus", type: "choice", title: "ما أكثر ما يستهلك وقت فريقك اليوم؟",
+        choices: ["أنظمة التشغيل والإنتاج", "التسويق وتأهيل العملاء", "بنك المعرفة ودعم الفريق", "شيء آخر"] },
+      { key: "teamSize", type: "choice", title: "كم عدد أفراد فريقك؟",
+        choices: ["1–5", "6–20", "21–50", "أكثر من 50"] },
+      { key: "whatsapp", type: "tel", title: "رقم الواتساب للتواصل؟", ph: "+965 5000 0000", hint: "واتساب هو قناتنا الأساسية للتواصل السريع" },
+      { key: "email", type: "email", title: "بريدك الإلكتروني؟", ph: "name@company.com", hint: "نرسل عليه تأكيد الموعد" },
+    ],
+  },
+  en: {
+    mc: {
+      menu: "Menu",
+      close: "Close",
+      menuAria: "Section menu",
+      railAria: "Slide navigation",
+      scroll: "Scroll",
+      home: "Home",
+      proof: "Proof",
+      contact: "Contact",
+      areaLabel: "Area",
+      stepLabel: "Step",
+      sectionLabel: "Section",
+      kbItems: ["Your products", "Your prices", "Your voice", "Your procedures", "What worked best"],
+      hermesName: "Hermes",
+      hermesRole: "SmartCrew assistant",
+      hermesCta: "Talk to Hermes",
+      hermesNote:
+        "Hermes is our in-site assistant: it answers your questions and books your call without you leaving the page. It goes live here shortly — until then, book from the form or message us on WhatsApp and we reply today.",
+      hermesAria: "Hermes chat panel",
+      hermesStatus: "Coming online",
+      chatGreeting: "Hello. Ask me anything about your operation — and if it fits, we can book your discovery call right here.",
+      chatPlaceholder: "Write your message…",
+      chatSend: "Send",
+      chatThinking: "typing…",
+      chatErrOffline: "Hermes is unavailable right now. Book from the form or message us on WhatsApp and we reply today.",
+      chatErrFailed: "Couldn't reach it. Try again.",
+      chatRetry: "Retry",
+      chatLog: "Conversation log",
+      whatsapp: "WhatsApp",
+      deckAria: "Page sections",
+    },
+    brandName: "SmartCrew",
+    brandSub: "سمارت كرو",
+    navAria: "Primary navigation",
+    navLinksAria: "Page sections",
+    navWork: "The solution",
+    navProcess: "How we work",
+    navResults: "Results",
+    navCta: "Start now",
+    langAria: "التبديل إلى العربية",
+    heroKicker: "SMARTCREW · AI SYSTEMS & AGENTS FOR YOUR COMPANY",
+    h1a: "Your team leads.",
+    h1b: "AI executes, without pause.",
+    sub: "Every task in your company starts from scratch, because its know-how is scattered across people and files. We gather it into one place, and build systems and agents on top that execute the repetitive work — while you approve.",
+    heroCap1: "Builds your knowledge bank",
+    heroCap2: "Runs your operations",
+    heroCap3: "Executes nonstop",
+    heroTag: "Reviewed & approved",
+    heroAlt: "A team reviewing operations across their workstations",
+    problemAlt: "A team working around a desk crowded with devices and tasks",
+    opsKicker: "OUR AREAS",
+    opsHint: "Pick an area to see what we build",
+    opsLive: "INTERACTIVE",
+    opsAria: "Interactive areas board",
+    opsTabsAria: "Choose an area",
+    opsUnit: "tasks in area",
+    opsLoad: "area readiness",
+    calcQ: "How many hours a day does your team spend on repetitive tasks?",
+    calcAria: "Daily hours spent on repetitive tasks",
+    calcHUnit: "h/day",
+    calcOutPrefix: "That's ",
+    calcOutSuffix: " working hours lost to routine every year.",
+    cta: "Book a free discovery call",
+    micro: "30 minutes · Completely free · No commitment",
+    trust: "Based in Wolfsburg, Germany · dedicated to Gulf & MENA businesses",
+    probKicker: "THE PROBLEM",
+    probH: "Every task starts from scratch.",
+    probP: "Notice what happens when your company does a recurring task: a proposal, an ad, a report, a reply to a client. The knowledge exists, but it's scattered across people, files, and chats — so time is lost gathering it again every time, the result differs from one employee to the next, and it walks out the door with whoever leaves.",
+    prob1: "Where's the approved price?", prob2: "What did we say last time?", prob3: "What's our brand voice?", prob4: "Where's that file?",
+    stepsKicker: "HOW WE WORK",
+    stepsH: "Four steps, and execution begins.",
+    step1t: "We map your workflow", step1p: "Precisely, step by step — how the work truly flows.",
+    step2t: "We build your knowledge bank", step2p: "The output of the mapping: all your know-how, gathered and organized in one place.",
+    step3t: "We install systems & agents", step3p: "For the automatable parts, with Claude Skills supporting 50–70% of any desk role.",
+    step4t: "You review & approve", step4p: "Everything passes you before it goes out. You stay in control.",
+    benKicker: "WHY SMARTCREW",
+    benH: "Results you can see, not promises.",
+    ben1t: "Your team's time, back", ben1p: "No starting from scratch — tasks are done from your knowledge bank in minutes.",
+    ben2t: "Execution that never stops", ben2p: "Systems and agents work around the clock, even while you sleep.",
+    ben3t: "Your knowledge stays yours", ben3p: "Kept inside the company, it doesn't leave with whoever quits.",
+    ben4t: "You stay in control", ben4p: "Everything passes your review and approval before it goes out.",
+    offerKicker: "START TODAY",
+    offerH: "A free discovery call.",
+    offerP: "30 minutes to understand your business and give you a clear automation plan — built to German standards with European data protection, and no commitment.",
+    offer1: "Completely free", offer2: "No commitment", offer3: "A practical plan to keep",
+    stream1: "Operations systems", stream2: "Marketing & lead qualification", stream3: "Knowledge bank & team",
+    belt1: ["Inventory & stock", "Live production tracking", "Ops dashboards", "Internal workflow", "Automated reports", "Task tracking"],
+    belt2: ["Content production", "AI video ads", "AI image ads", "Lead qualification", "Lead sorting", "Auto replies"],
+    belt3: ["Knowledge bank", "Claude Skills", "Proposals", "Document drafting", "Role support", "Structured archive"],
+    s2k: "THE SOLUTION",
+    s2h: "We build your knowledge bank — everything runs on top of it.",
+    s2p: "We start with a precise scan of your workflow, then gather your scattered know-how into one organized place: your products, prices, voice, procedures, and what worked best. After that nothing starts from scratch — systems, agents, and Claude Skills draw from it directly, so a task is done in minutes instead of hours, at the same quality, and your knowledge stays the company's.",
+    clientsLabel: "Based in Wolfsburg, Germany · dedicated to Gulf & MENA businesses",
+    proofAria: "Service and trust indicators",
+    proof1: "years building digital systems",
+    proof2: "data protection to European standards",
+    proof3: "production doubled with live monitoring",
+    proof4: "continuous execution via systems & agents",
+    footTag: "From Wolfsburg to the Gulf · systems built to European standards",
+    toggle: "عربي",
+    ok: "OK",
+    enterHint: "press Enter ↵",
+    required: "This field is required",
+    badEmail: "Please enter a valid email",
+    badTel: "Please enter a valid number",
+    successKicker: "LAST STEP",
+    successTitle: "Received.",
+    successBody: "We've got your request — our team reaches you today to set your free discovery call.",
+    formAria: "Discovery call booking form",
+    fallbackBig: "Our team reaches you today on WhatsApp or email to set the time.",
+    fallbackSmall: "No extra steps — your message is in.",
+    waBtn: "Or message us directly on WhatsApp",
+    returnLink: "Back to the page",
+    sending: "Sending…",
+    sendFailed: "Couldn't send — check your connection and retry, or message us on WhatsApp.",
+    rateLimited: "Too many attempts in one minute — wait a moment and try again.",
+    questions: [
+      { key: "name", type: "text", title: "What's your full name?", ph: "Type your name" },
+      { key: "company", type: "text", title: "What's your company called?", ph: "Company name" },
+      { key: "focus", type: "choice", title: "What consumes most of your team's time?",
+        choices: ["Operations & production systems", "Marketing & lead qualification", "Knowledge bank & team enablement", "Something else"] },
+      { key: "teamSize", type: "choice", title: "How big is your team?",
+        choices: ["1–5", "6–20", "21–50", "More than 50"] },
+      { key: "whatsapp", type: "tel", title: "Your WhatsApp number?", ph: "+965 5000 0000", hint: "WhatsApp is our main channel" },
+      { key: "email", type: "email", title: "Your email?", ph: "name@company.com", hint: "We send the confirmation there" },
+    ],
+  },
+};
+
+export const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_URL ?? "";
+export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
+/* هيرميس داخل الموقع: عند ضبط الرابط تُحمَّل الواجهة داخل اللوحة،
+   وقبل ذلك تعرض اللوحة حالتها الحقيقية + بدائل التواصل. لا ادّعاء بأنه شغّال. */
+export const HERMES_URL = process.env.NEXT_PUBLIC_HERMES_URL ?? "";
+
+/* حُذفت متغيّرات NEXT_PUBLIC_HERO_* الثلاثة: كانت من زمنٍ لم يكن فيه فيديو إلا
+   على الهيرو، فصار له مسار خاص بينما تمشي بقية الشرائح على قاعدة واحدة. النتيجة
+   أن تحويل الموقع إلى مضيف خارجي نقل تسعة مشاهد وترك الهيرو محلياً — وهذا بالضبط
+   ما حدث. الهيرو الآن يمرّ من نفس الباب: MEDIA_BASE يحكم الجميع. */
+
+/* ------------------------------------------------------ مكتبة مقاطع الشرائح
+   مصدر واحد لكل مشهد على الموقع: نسخة أفقية للديسكتوب، ونسخة عمودية للهاتف
+   حين تجهز (فالهاتف يأخذ كادراً آخر للمشهد نفسه، لا قصّاً من الأفقي).
+   الشريحة التي لا مقطع لها تبقى على «العالَم الإجرائي» في globals.css. */
+export interface Clip {
+  video: string;
+  videoWebm: string;
+  poster: string;
+  videoPortrait?: string;
+  videoPortraitWebm?: string;
+  posterPortrait?: string;
+}
+
+/* أين تعيش المقاطع. فارغة = ملفات محلية في public/media يقدّمها الموقع نفسه.
+   اضبطها برابط كلاوديناري (بلا شرطة أخيرة) فتنتقل المقاطع كلها إليه دفعة واحدة
+   بلا لمس أي سطر كود — مثال:
+   NEXT_PUBLIC_MEDIA_BASE=https://res.cloudinary.com/<cloud>/video/upload/f_auto,q_auto
+
+   البوسترات تبقى محلية عمداً: مجموعها أقل من ميغابايت، وهي وحدها ما يُحمَّل مع
+   الصفحة (المقاطع تنتظر حتى تصلها) — فخدمتها من نفس النطاق أسرع من قفزة DNS
+   إلى مضيف آخر. والمقاطع هي وزن النطاق الحقيقي، فهي التي تستحق الـCDN. */
+const MEDIA_BASE = (process.env.NEXT_PUBLIC_MEDIA_BASE ?? "").replace(/\/+$/, "");
+
+const clip = (name: string, portrait?: string): Clip => ({
+  video: `${MEDIA_BASE}/media/${name}.mp4`,
+  videoWebm: `${MEDIA_BASE}/media/${name}.webm`,
+  poster: `/media/${name}.jpg`,
+  ...(portrait && {
+    videoPortrait: `${MEDIA_BASE}/media/${portrait}.mp4`,
+    videoPortraitWebm: `${MEDIA_BASE}/media/${portrait}.webm`,
+    posterPortrait: `/media/${portrait}.jpg`,
+  }),
+});
+
+export const CLIPS: Record<string, Clip> = {
+  home: clip("hero-robot", "hero-robot-v"),
+  /* الأرشيف — حالات غرفة واحدة: فوضى ← جمع ← ختم. الكادر العمودي لقطة
+     مستقلة: الكاميرا تنظر بطول الممر بدل عرضه، لا قصّاً من الأفقي. */
+  problem: clip("arc-chaos", "arc-chaos-v"),
+  knowledge: clip("arc-gather", "arc-gather-v"),
+  proof: clip("arc-vault", "arc-vault-v"),
+  /* عالَم المكتب — نفس طابق الهيرو، وكل لقطة بزاوية ومقياس مختلفين حتى لا
+     تتكرّر «روبوت واقف جنب مكتبه». الثلث الأدنى فارغ معتم: هناك يجلس النصّ. */
+  "area-01": clip("ops-front", "ops-front-v"),   /* ثلاثة أرباع أمامي، الروبوت هو الأكبر */
+  "area-02": clip("chat-wa", "chat-wa-v"),       /* قريبة على الشاشات، الروبوت خارج التركيز */
+  "area-03": clip("floor-wake", "floor-wake-v"),
+  process: clip("trio", "trio-v"),               /* ثلاثة وكلاء — بالعرض أفقياً، وفي العمق طولياً */
+  outcomes: clip("watch-wall", "watch-wall-v"),  /* جدار الشاشات من الخلف */
+  contact: clip("hall", "hall-v"),               /* الساحة والداشبورد */
+};
