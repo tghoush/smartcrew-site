@@ -68,13 +68,14 @@ def valid_email(value: Any) -> bool:
 
 
 def detect_language(text: str) -> str:
-    # Any meaningful Arabic script is a stronger signal than Latin brand names
-    # embedded in an otherwise Arabic message.
-    arabic = len(re.findall(r"[\u0600-\u06FF]", text or ""))
-    latin = len(re.findall(r"[A-Za-z]", text or ""))
-    if arabic >= 2:
+    # Count script runs (roughly words), not letters. This lets Arabic remain
+    # Arabic around Latin brand names while an English sentence containing one
+    # Arabic company word still stays English.
+    arabic_words = len(re.findall(r"[\u0600-\u06FF]+", text or ""))
+    latin_words = len(re.findall(r"[A-Za-z]+", text or ""))
+    if arabic_words == latin_words == 0:
         return "ar"
-    return "en" if latin else "ar"
+    return "ar" if arabic_words >= latin_words else "en"
 
 
 def ready_for_submission(state: dict[str, Any]) -> bool:

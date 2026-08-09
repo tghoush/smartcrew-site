@@ -97,6 +97,10 @@ class ModelBoundaryTests(unittest.TestCase):
             detect_language("اسمي أحمد من شركة SmartCrew International ورقمي 0790000000"),
             "ar",
         )
+        self.assertEqual(
+            detect_language("My name is John from شركة SmartCrew and I need help."),
+            "en",
+        )
 
 
 class SessionStoreTests(unittest.TestCase):
