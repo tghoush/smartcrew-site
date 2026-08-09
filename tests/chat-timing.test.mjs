@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 const stringsSource = readFileSync(new URL("../src/lib/strings.ts", import.meta.url), "utf8");
 const chatSource = readFileSync(new URL("../src/components/mc/Hermes.tsx", import.meta.url), "utf8");
 const leadRouteSource = readFileSync(new URL("../src/app/api/lead/route.ts", import.meta.url), "utf8");
+const globalCssSource = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
 test("response delay is always between one and two seconds", () => {
   assert.equal(responseDelayMs(0), 1000);
@@ -68,4 +69,15 @@ test("lead endpoint validates and transports every qualification field", () => {
   }
   assert.match(leadRouteSource, /isInternationalWhatsApp\(lead\.whatsapp\)/);
   assert.match(leadRouteSource, /lead\.budget/);
+});
+
+test("mobile chat uses an opaque visual viewport and keeps the latest message visible", () => {
+  assert.match(globalCssSource, /\.hermes\s*\{[\s\S]*background:#000/);
+  assert.match(globalCssSource, /height:var\(--hermes-vv-height,100dvh\)/);
+  assert.doesNotMatch(globalCssSource, /\.hermes\s*\{[\s\S]{0,300}backdrop-filter/);
+  assert.match(chatSource, /window\.visualViewport/);
+  assert.match(chatSource, /--hermes-vv-height/);
+  assert.match(chatSource, /--hermes-vv-top/);
+  assert.match(chatSource, /scrollTop\s*=\s*el\.scrollHeight/);
+  assert.match(chatSource, /useScrollLock\(open\)/);
 });

@@ -37,6 +37,34 @@ ALLOWED_FIELDS = {
     "lang",
 }
 
+CANONICAL_CHOICE_OPTIONS = {
+    "industry": {
+        "تجارة إلكترونية", "عيادات وخدمات طبية", "مطاعم وضيافة", "عقارات", "تعليم وتدريب",
+        "خدمات مهنية", "وكالات تسويق", "مقاولات", "تقنية", "مجال آخر",
+        "E-commerce", "Medical clinics & services", "Restaurants & hospitality", "Real estate",
+        "Education & training", "Professional services", "Marketing agencies", "Construction",
+        "Technology", "Other industry",
+    },
+    "teamSize": {"أعمل بمفردي", "2–5", "6–15", "16–50", "أكثر من 50", "I work alone", "More than 50"},
+    "customerManagement": {
+        "واتساب والرسائل", "جداول Excel/Google Sheets", "نظام CRM", "لا يوجد نظام منظّم", "نظام آخر",
+        "WhatsApp & messages", "Excel/Google Sheets", "CRM system", "No organized system", "Another system",
+    },
+    "aiUsage": {
+        "نعم بشكل منظّم", "نعم بشكل بسيط", "لا، لكن مهتم جداً", "لا، ولا أعرف من أين أبدأ",
+        "Yes, systematically", "Yes, in a basic way", "No, but very interested", "No, and unsure where to start",
+    },
+    "readiness": {"جاهز الآن", "خلال 1–3 أشهر", "في مرحلة استكشاف", "Ready now", "Within 1–3 months", "Exploring"},
+    "budget": {
+        "أقل من 5,000 دولار", "5,000–15,000 دولار", "15,000–35,000 دولار", "أكثر من 35,000 دولار",
+        "Less than $5,000", "$5,000–$15,000", "$15,000–$35,000", "More than $35,000",
+    },
+    "decisionRole": {
+        "نعم، صاحب القرار", "أحد صنّاع القرار", "أقدّم التوصية والقرار لغيري",
+        "Yes, I am the decision-maker", "One of the decision-makers", "I recommend; someone else decides",
+    },
+}
+
 
 def normalize_calling_code(value: Any) -> str:
     if not isinstance(value, str):
@@ -261,6 +289,8 @@ def apply_model_result(
 ) -> tuple[dict[str, Any], str]:
     updated = dict(state)
     fields = result["fields"]
+    expected_field = next_required_field(state)
+    message_text = (current_message or "").strip()
     for key, value in fields.items():
         if key in ("whatsapp_declined", "booking_intent"):
             updated[key] = bool(value)
@@ -273,8 +303,19 @@ def apply_model_result(
         elif key == "name" and isinstance(value, str):
             if current_message is None or _supported_name(current_message, value):
                 updated[key] = value.strip()[:500]
+        elif key in CANONICAL_CHOICE_OPTIONS and isinstance(value, str):
+            # A model may hallucinate a later multiple-choice answer. Accept an
+            # out-of-order choice only when the visitor literally supplied it.
+            if key == expected_field or value.strip().lower() in message_text.lower():
+                updated[key] = value.strip()[:500]
         elif key not in ("whatsapp", "calling_code") and isinstance(value, str):
             updated[key] = value.strip()[:500]
+
+    if expected_field in CANONICAL_CHOICE_OPTIONS and message_text:
+        for option in CANONICAL_CHOICE_OPTIONS[expected_field]:
+            if message_text.casefold() == option.casefold():
+                updated[expected_field] = option
+                break
 
     incoming_code = fields.get("calling_code", updated.get("calling_code", ""))
     code = normalize_calling_code(incoming_code)

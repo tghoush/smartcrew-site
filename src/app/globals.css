@@ -959,13 +959,13 @@ input,textarea,select{font:inherit;color:inherit}
 
 .hermes{
   position:fixed;z-index:110;
-  inset-block:0;inset-inline-end:0;
+  top:var(--hermes-vv-top,0);bottom:auto;inset-inline-end:0;
   width:min(420px, 100vw);
-  background:rgba(0,0,0,.93);
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
+  height:var(--hermes-vv-height,100dvh);
+  background:#000;
   border-inline-start:1px solid var(--line);
-  display:grid;grid-template-rows:auto 1fr auto;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  overflow:hidden;
   transform:translateX(102%);
   transition:transform .48s var(--ease-out);
 }
@@ -983,7 +983,12 @@ input,textarea,select{font:inherit;color:inherit}
   letter-spacing:var(--dsp-track);text-transform:var(--dsp-case);
 }
 .hermes__id span{font-size:var(--t-micro);color:var(--faint)}
-.hermes__body{padding:clamp(8px,2vh,18px) clamp(18px,3vw,24px);overflow-y:auto}
+.hermes__body{
+  min-height:0;
+  padding:clamp(8px,2vh,18px) clamp(18px,3vw,24px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
 .hermes__note{font-size:var(--t-body);color:var(--dim);line-height:1.72}
 .hermes__status{font-size:var(--t-micro);color:var(--faint);margin-bottom:14px}
 .hermes__foot{padding:clamp(14px,2.4vh,20px) 0 0;display:grid;gap:10px;justify-items:start}

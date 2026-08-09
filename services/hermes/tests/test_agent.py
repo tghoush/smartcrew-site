@@ -178,6 +178,30 @@ class ModelBoundaryTests(unittest.TestCase):
         self.assertNotIn("name", updated)
         self.assertTrue(updated["booking_intent"])
 
+    def test_exact_current_choice_cannot_be_misclassified_as_later_field(self):
+        state = {
+            "lang": "ar",
+            "name": "رائد الاختبار",
+            "whatsapp": "+999790000000",
+            "email": "qa@example.com",
+            "company": "شركة اختبار",
+            "industry": "مقاولات",
+            "teamSize": "6–15",
+            "painTask": "متابعة العملاء المحتملين",
+            "focus": "أتمتة تجهيز عروض الأسعار",
+        }
+        result = parse_model_result(json.dumps({
+            "reply": "هل تستخدم أدوات ذكاء اصطناعي؟",
+            "fields": {"aiUsage": "لا، لكن مهتم جداً"},
+        }, ensure_ascii=False))
+        updated, _ = apply_model_result(
+            state,
+            result,
+            current_message="واتساب والرسائل",
+        )
+        self.assertEqual(updated["customerManagement"], "واتساب والرسائل")
+        self.assertNotIn("aiUsage", updated)
+
     def test_email_digits_cannot_replace_existing_whatsapp(self):
         state = {"lang": "ar", "whatsapp": "+999790000000", "calling_code": "+999"}
         result = parse_model_result(json.dumps({
@@ -343,7 +367,13 @@ class ChatEngineTests(unittest.TestCase):
             store = SessionStore(Path(d) / "sessions.db")
             model, leads = Model(), Leads()
             engine = ChatEngine(store, model, leads)
-            first_message = "أنا أحمد من شركة ألف، نحتاج تأهيل العملاء، فريقنا 6–20، واتساب +962791234567 والبريد ahmad@example.com"
+            first_message = (
+                "أنا أحمد من شركة ألف، واتساب +962****6347 والبريد ahmad@example.com. "
+                "المجال مقاولات، الفريق 6–15، والمهام إعداد العروض والفواتير. "
+                "الأولوية أتمتة إعداد عروض الأسعار، وندير العملاء عبر واتساب والرسائل، "
+                "ونستخدم AI نعم بشكل بسيط، وجاهز الآن، والاستثمار 5,000–15,000 دولار، "
+                "ونعم، صاحب القرار."
+            )
             first = engine.handle(first_message, "session-123")
             second = engine.handle("شكراً", "session-123")
             self.assertTrue(first["submitted"])

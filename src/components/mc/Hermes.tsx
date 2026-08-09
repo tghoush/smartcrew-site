@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/lang-context";
-import { useEscape } from "@/lib/motion";
+import { useEscape, useScrollLock } from "@/lib/motion";
 import { responseDelayMs } from "@/lib/chat-timing";
 import { WHATSAPP } from "@/lib/strings";
 import { ChatMark, Chevron, CloseMark, WhatsAppMark } from "./Marks";
@@ -115,6 +115,7 @@ export function HermesPanel({
   onCta: () => void;
 }) {
   const { t } = useLang();
+  const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -122,6 +123,48 @@ export function HermesPanel({
   const [draft, setDraft] = useState("");
 
   useEscape(open, onClose);
+  useScrollLock(open);
+
+  /* Android Chrome keeps fixed elements attached to the layout viewport while the
+     keyboard shrinks and offsets the visual viewport. Size and position the panel
+     from VisualViewport, then re-anchor the transcript after every keyboard frame. */
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const viewport = window.visualViewport;
+    let frame = 0;
+
+    const syncViewport = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const height = viewport?.height ?? window.innerHeight;
+        const top = viewport?.offsetTop ?? 0;
+        panel.style.setProperty("--hermes-vv-height", `${height}px`);
+        panel.style.setProperty("--hermes-vv-top", `${top}px`);
+        const el = logRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    };
+
+    const input = inputRef.current;
+    const onFocus = () => { syncViewport(); };
+    syncViewport();
+    viewport?.addEventListener("resize", syncViewport);
+    viewport?.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+    input?.addEventListener("focus", onFocus);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", syncViewport);
+      viewport?.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+      input?.removeEventListener("focus", onFocus);
+      panel.style.removeProperty("--hermes-vv-height");
+      panel.style.removeProperty("--hermes-vv-top");
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,6 +187,7 @@ export function HermesPanel({
 
   return (
     <aside
+      ref={panelRef}
       className={`hermes${open ? " is-open" : ""}`}
       role="dialog"
       aria-modal="false"
