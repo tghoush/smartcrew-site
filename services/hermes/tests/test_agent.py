@@ -206,6 +206,8 @@ class ModelBoundaryTests(unittest.TestCase):
     def test_address_reply_does_not_duplicate_existing_honorific(self):
         reply = "السيد خالد، ما حجم فريقكم؟"
         self.assertEqual(address_reply({"lang": "ar", "name": "خالد", "title": "mr"}, reply), reply)
+        embedded = "أهلاً بك يا سيد خالد. ما اسم شركتك؟"
+        self.assertEqual(address_reply({"lang": "ar", "name": "خالد", "title": "mr"}, embedded), embedded)
 
     def test_language_detection_uses_visitor_text(self):
         self.assertEqual(detect_language("How much does it cost?"), "en")

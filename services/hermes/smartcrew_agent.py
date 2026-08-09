@@ -87,10 +87,18 @@ def address_reply(state: dict[str, Any], reply: str) -> str:
         return reply
     first_name = name.split()[0]
     if state.get("lang") == "en":
-        address = f"{'Mr.' if title == 'mr' else 'Ms.'} {first_name}"
+        honorific = "Mr." if title == "mr" else "Ms."
+        address = f"{honorific} {first_name}"
+        already_addressed = re.search(rf"\b{re.escape(honorific)}\s+{re.escape(first_name)}\b", reply, re.IGNORECASE)
     else:
-        address = f"{'السيد' if title == 'mr' else 'السيدة'} {first_name}"
-    if reply.strip().startswith(address):
+        honorific = "السيد" if title == "mr" else "السيدة"
+        short_honorific = "سيد" if title == "mr" else "سيدة"
+        address = f"{honorific} {first_name}"
+        already_addressed = re.search(
+            rf"(?:{honorific}|{short_honorific})\s+{re.escape(first_name)}",
+            reply,
+        )
+    if already_addressed:
         return reply
     return f"{address}، {reply}"
 
