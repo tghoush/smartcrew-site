@@ -168,6 +168,16 @@ class ModelBoundaryTests(unittest.TestCase):
         self.assertEqual(updated["whatsapp"], "0791234567")
         self.assertIn("رمز الدولة", reply)
 
+    def test_booking_words_cannot_be_saved_as_visitor_name(self):
+        state = {"lang": "ar"}
+        result = parse_model_result(json.dumps({
+            "reply": "ما اسمك الكامل؟",
+            "fields": {"booking_intent": True, "name": "أحجز مكالمة"},
+        }))
+        updated, _ = apply_model_result(state, result, current_message="بدي أحجز مكالمة")
+        self.assertNotIn("name", updated)
+        self.assertTrue(updated["booking_intent"])
+
     def test_user_phone_wins_over_truncated_local_model_extraction(self):
         state = {"lang": "ar"}
         result = parse_model_result(json.dumps({
@@ -341,7 +351,7 @@ class ChatEngineTests(unittest.TestCase):
             def __init__(self): self.index = 0
             def complete(self, message, state):
                 outputs = [
-                    {"reply": "شكراً", "fields": {**qualified_fields(whatsapp="0791234567"), "lang": "ar"}},
+                    {"reply": "شكراً", "fields": {"whatsapp": "0791234567", "lang": "ar"}},
                     {"reply": "تم", "fields": {"calling_code": "+962"}},
                 ]
                 value = outputs[self.index]
@@ -353,7 +363,11 @@ class ChatEngineTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d:
             leads = Leads()
-            engine = ChatEngine(SessionStore(Path(d) / "db"), Model(), leads)
+            store = SessionStore(Path(d) / "db")
+            seeded = qualified_fields(whatsapp="")
+            seeded.update({"lang": "ar", "booking_intent": True, "submitted": False, "history": []})
+            store.save("session-456", seeded)
+            engine = ChatEngine(store, Model(), leads)
             first = engine.handle("0791234567", "session-456")
             self.assertIn("رمز الدولة", first["reply"])
             self.assertEqual(leads.calls, 0)

@@ -236,6 +236,18 @@ def _message_contains_code(message: str, code: str) -> bool:
     return bool(re.search(rf"(?<!\d)(?:\+|00)?{re.escape(digits)}(?!\d)", message or ""))
 
 
+def _supported_name(message: str, candidate: str) -> bool:
+    clean = " ".join(candidate.strip().split())
+    if not clean or len(clean.split()) > 6 or clean.lower() not in (message or "").lower():
+        return False
+    forbidden = {
+        "حجز", "أحجز", "احجز", "مكالمة", "موعد", "اتصال", "تواصل",
+        "book", "booking", "call", "meeting", "contact",
+    }
+    words = {word.strip(".,!?؟،:;()[]").lower() for word in clean.split()}
+    return words.isdisjoint(forbidden)
+
+
 def apply_model_result(
     state: dict[str, Any],
     result: dict[str, Any],
@@ -252,6 +264,9 @@ def apply_model_result(
         elif key == "lang":
             if value in ("ar", "en"):
                 updated[key] = value
+        elif key == "name" and isinstance(value, str):
+            if current_message is None or _supported_name(current_message, value):
+                updated[key] = value.strip()[:500]
         elif key not in ("whatsapp", "calling_code") and isinstance(value, str):
             updated[key] = value.strip()[:500]
 
