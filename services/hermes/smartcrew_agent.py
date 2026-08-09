@@ -1,0 +1,419 @@
+from __future__ import annotations
+
+import hmac
+import json
+import re
+import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Protocol
+
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+CALLING_CODE_RE = re.compile(r"^\+?[1-9]\d{0,3}$")
+PHONE_ALLOWED_RE = re.compile(r"^[+\d\s().-]+$")
+ALLOWED_FIELDS = {
+    "name",
+    "company",
+    "focus",
+    "teamSize",
+    "whatsapp",
+    "email",
+    "calling_code",
+    "whatsapp_declined",
+    "lang",
+}
+
+
+def normalize_calling_code(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    clean = re.sub(r"[\s()-]", "", value.strip())
+    if not CALLING_CODE_RE.fullmatch(clean):
+        return ""
+    return clean if clean.startswith("+") else f"+{clean}"
+
+
+def normalize_whatsapp(value: Any, calling_code: Any = "") -> tuple[str, bool]:
+    if not isinstance(value, str):
+        return "", False
+    raw = value.strip()
+    if not raw:
+        return "", False
+    if not PHONE_ALLOWED_RE.fullmatch(raw):
+        return "", False
+    compact = re.sub(r"[\s().-]", "", raw)
+    if compact.startswith("00"):
+        compact = "+" + compact[2:]
+    if compact.startswith("+"):
+        digits = re.sub(r"\D", "", compact[1:])
+        if 8 <= len(digits) <= 15:
+            return f"+{digits}", False
+        return "", False
+    digits = re.sub(r"\D", "", compact)
+    code = normalize_calling_code(calling_code)
+    if code and 7 <= len(digits) <= 15:
+        local = digits[1:] if digits.startswith("0") else digits
+        combined = code + local
+        return combined, not (8 <= len(re.sub(r"\D", "", combined)) <= 15)
+    return digits, bool(digits)
+
+
+def valid_email(value: Any) -> bool:
+    return isinstance(value, str) and bool(EMAIL_RE.fullmatch(value.strip()))
+
+
+def detect_language(text: str) -> str:
+    arabic = len(re.findall(r"[\u0600-\u06FF]", text or ""))
+    latin = len(re.findall(r"[A-Za-z]", text or ""))
+    return "en" if latin > arabic else "ar"
+
+
+def ready_for_submission(state: dict[str, Any]) -> bool:
+    if not str(state.get("name", "")).strip() or not str(state.get("company", "")).strip():
+        return False
+    whatsapp, needs_code = normalize_whatsapp(state.get("whatsapp", ""))
+    if whatsapp and not needs_code and whatsapp.startswith("+"):
+        return True
+    return bool(state.get("whatsapp_declined")) and valid_email(state.get("email", ""))
+
+
+def parse_model_result(raw: str) -> dict[str, Any]:
+    if not isinstance(raw, str) or not raw.strip() or raw.lstrip().startswith("```"):
+        raise ValueError("invalid model response")
+    try:
+        result = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("invalid model response") from exc
+    if not isinstance(result, dict) or set(result) != {"reply", "fields"}:
+        raise ValueError("invalid model response")
+    if not isinstance(result["reply"], str) or not result["reply"].strip():
+        raise ValueError("invalid model response")
+    fields = result["fields"]
+    if not isinstance(fields, dict) or not set(fields).issubset(ALLOWED_FIELDS):
+        raise ValueError("invalid model response")
+    return {"reply": result["reply"].strip(), "fields": fields}
+
+
+def apply_model_result(state: dict[str, Any], result: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    updated = dict(state)
+    fields = result["fields"]
+    for key, value in fields.items():
+        if key == "whatsapp_declined":
+            updated[key] = bool(value)
+        elif key == "lang":
+            if value in ("ar", "en"):
+                updated[key] = value
+        elif key not in ("whatsapp", "calling_code") and isinstance(value, str):
+            updated[key] = value.strip()[:500]
+
+    incoming_code = fields.get("calling_code", updated.get("calling_code", ""))
+    code = normalize_calling_code(incoming_code)
+    existing = updated.get("whatsapp", "")
+    candidate = fields.get("whatsapp", "")
+    candidate_number, _ = normalize_whatsapp(candidate)
+    base_number = candidate_number or existing
+    whatsapp, needs_code = normalize_whatsapp(base_number, code)
+    if whatsapp:
+        updated["whatsapp"] = whatsapp
+    if code:
+        updated["calling_code"] = code
+
+    if needs_code:
+        lang = updated.get("lang", "ar")
+        reply = (
+            "حتى نتواصل معك على واتساب، شو رمز الدولة للرقم؟ مثلاً +962 أو +966."
+            if lang != "en"
+            else "What is the country calling code for your WhatsApp number, for example +962 or +966?"
+        )
+        return updated, reply
+    return updated, result["reply"]
+
+
+class SessionStore:
+    def __init__(self, path: Path | str, ttl_seconds: int = 3600):
+        self.path = str(path)
+        self.ttl_seconds = ttl_seconds
+        self._lock = threading.RLock()
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS sessions ("
+                "session_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at REAL NOT NULL)"
+            )
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=5)
+        db.execute("PRAGMA journal_mode=WAL")
+        return db
+
+    def load(self, session_id: str) -> dict[str, Any] | None:
+        with self._lock, self._connect() as db:
+            row = db.execute(
+                "SELECT state_json, updated_at FROM sessions WHERE session_id = ?", (session_id,)
+            ).fetchone()
+        if not row or row[1] < time.time() - self.ttl_seconds:
+            return None
+        try:
+            value = json.loads(row[0])
+            return value if isinstance(value, dict) else None
+        except json.JSONDecodeError:
+            return None
+
+    def save(self, session_id: str, state: dict[str, Any]) -> None:
+        payload = json.dumps(state, ensure_ascii=False, separators=(",", ":"))
+        with self._lock, self._connect() as db:
+            db.execute(
+                "INSERT INTO sessions(session_id,state_json,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(session_id) DO UPDATE SET state_json=excluded.state_json, updated_at=excluded.updated_at",
+                (session_id, payload, time.time()),
+            )
+
+    def cleanup(self) -> int:
+        with self._lock, self._connect() as db:
+            cur = db.execute("DELETE FROM sessions WHERE updated_at < ?", (time.time() - self.ttl_seconds,))
+            return cur.rowcount
+
+
+SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
+
+
+def validate_chat_request(body: bytes, authorization: str, expected_token: str) -> tuple[str, str]:
+    if len(body) > 10_000:
+        raise ValueError("request too large")
+    if len(expected_token) < 16:
+        raise PermissionError("server token unavailable")
+    given = authorization.removeprefix("Bearer ") if authorization.startswith("Bearer ") else ""
+    if not hmac.compare_digest(given, expected_token):
+        raise PermissionError("unauthorized")
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("invalid json") from exc
+    if not isinstance(payload, dict) or not set(payload).issubset({"message", "sessionId"}):
+        raise ValueError("invalid request")
+    message = payload.get("message")
+    session_id = payload.get("sessionId")
+    if not isinstance(message, str) or not message.strip():
+        raise ValueError("empty message")
+    if not isinstance(session_id, str) or not SESSION_RE.fullmatch(session_id):
+        raise ValueError("invalid session")
+    return message.strip()[:2000], session_id
+
+
+class ModelClient(Protocol):
+    def complete(self, message: str, state: dict[str, Any]) -> str: ...
+
+
+class LeadClient(Protocol):
+    def submit(self, lead: dict[str, Any]) -> dict[str, Any]: ...
+
+
+JsonTransport = Callable[[str, dict[str, str], dict[str, Any], float], dict[str, Any]]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "redirect refused", headers, fp)
+
+
+def post_json(url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    req = urllib.request.Request(url, data=body, method="POST", headers={**headers, "Content-Type": "application/json"})
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(req, timeout=timeout) as response:
+        raw = response.read(1_000_001)
+        if len(raw) > 1_000_000:
+            raise RuntimeError("upstream response too large")
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("upstream returned invalid json") from exc
+    if not isinstance(parsed, dict):
+        raise RuntimeError("upstream returned invalid object")
+    return parsed
+
+
+class OpenRouterClient:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        transport: JsonTransport = post_json,
+    ):
+        if not api_key or not model or not system_prompt.strip():
+            raise ValueError("model configuration incomplete")
+        self.api_key = api_key
+        self.model = model
+        self.system_prompt = system_prompt.strip()
+        self.transport = transport
+
+    def complete(self, message: str, state: dict[str, Any]) -> str:
+        state_without_history = {k: v for k, v in state.items() if k != "history"}
+        messages: list[dict[str, str]] = [{
+            "role": "system",
+            "content": self.system_prompt + "\n\nCURRENT_STATE_JSON:\n" + json.dumps(state_without_history, ensure_ascii=False),
+        }]
+        for item in list(state.get("history") or [])[-20:]:
+            if isinstance(item, dict) and item.get("role") in ("user", "assistant") and isinstance(item.get("text"), str):
+                messages.append({"role": item["role"], "content": item["text"][:2000]})
+        messages.append({"role": "user", "content": message[:2000]})
+        schema = {
+            "name": "smartcrew_chat_turn",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "reply": {"type": "string"},
+                    "fields": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "company": {"type": "string"},
+                            "focus": {"type": "string"},
+                            "teamSize": {"type": "string"},
+                            "whatsapp": {"type": "string"},
+                            "email": {"type": "string"},
+                            "calling_code": {"type": "string"},
+                            "whatsapp_declined": {"type": "boolean"},
+                            "lang": {"type": "string", "enum": ["ar", "en"]},
+                        },
+                        "additionalProperties": False,
+                    },
+                },
+                "required": ["reply", "fields"],
+                "additionalProperties": False,
+            },
+        }
+        response = self.transport(
+            "https://openrouter.ai/api/v1/chat/completions",
+            {
+                "Authorization": f"Bearer {self.api_key}",
+                "HTTP-Referer": "https://smartcrew.tech",
+                "X-Title": "SmartCrew Hermes",
+            },
+            {
+                "model": self.model,
+                "messages": messages,
+                "temperature": 0.2,
+                "max_tokens": 500,
+                "response_format": {"type": "json_schema", "json_schema": schema},
+            },
+            22.0,
+        )
+        try:
+            content = response["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError("model response missing content") from exc
+        if not isinstance(content, str):
+            raise RuntimeError("model response missing content")
+        return content
+
+
+class HttpLeadClient:
+    def __init__(self, url: str, token: str, transport: JsonTransport = post_json):
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme != "https" or parsed.path != "/api/lead" or parsed.query or parsed.fragment or not parsed.hostname:
+            raise ValueError("invalid lead URL")
+        if len(token) < 16:
+            raise ValueError("lead token too short")
+        self.url = url
+        self.token = token
+        self.transport = transport
+
+    def submit(self, lead: dict[str, Any]) -> dict[str, Any]:
+        safe = {k: v for k, v in lead.items() if k != "website"}
+        response = self.transport(
+            self.url,
+            {"Authorization": f"Bearer {self.token}"},
+            safe,
+            12.0,
+        )
+        if not response.get("ok"):
+            raise RuntimeError("lead delivery rejected")
+        return response
+
+
+class ChatEngine:
+    def __init__(self, store: SessionStore, model: ModelClient, leads: LeadClient):
+        self.store = store
+        self.model = model
+        self.leads = leads
+        self._locks: dict[str, threading.Lock] = {}
+        self._locks_guard = threading.Lock()
+
+    def _session_lock(self, session_id: str) -> threading.Lock:
+        with self._locks_guard:
+            return self._locks.setdefault(session_id, threading.Lock())
+
+    def handle(self, message: str, session_id: str) -> dict[str, Any]:
+        with self._session_lock(session_id):
+            state = self.store.load(session_id) or {
+                "lang": detect_language(message),
+                "submitted": False,
+                "history": [],
+            }
+            if state.get("submitted"):
+                reply = (
+                    "Your request is already registered. Our team will contact you today."
+                    if state.get("lang") == "en"
+                    else "طلبك مسجّل. فريقنا بتواصل معك اليوم."
+                )
+                return {"reply": reply, "submitted": True}
+
+            try:
+                result = parse_model_result(self.model.complete(message, state))
+                updated, reply = apply_model_result(state, result)
+            except (ValueError, TypeError, RuntimeError):
+                reply = (
+                    "I couldn't process that. Please try once more."
+                    if state.get("lang") == "en"
+                    else "ما قدرت أعالج الرسالة. حاول مرة ثانية."
+                )
+                return {"reply": reply, "submitted": False}
+
+            history = list(updated.get("history") or [])[-18:]
+            history.extend([{"role": "user", "text": message[:2000]}, {"role": "assistant", "text": reply[:2000]}])
+            updated["history"] = history[-20:]
+            submitted = False
+
+            if ready_for_submission(updated):
+                lead = {
+                    "name": str(updated.get("name", ""))[:500],
+                    "company": str(updated.get("company", ""))[:500],
+                    "focus": str(updated.get("focus", ""))[:500],
+                    "teamSize": str(updated.get("teamSize", ""))[:500],
+                    "whatsapp": str(updated.get("whatsapp", ""))[:500],
+                    "email": str(updated.get("email", ""))[:500],
+                    "lang": "en" if updated.get("lang") == "en" else "ar",
+                    "page": "hermes:web",
+                    "submittedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                }
+                try:
+                    response = self.leads.submit(lead)
+                    submitted = bool(response.get("ok"))
+                except Exception:
+                    submitted = False
+                if submitted:
+                    updated["submitted"] = True
+                    reply = (
+                        "Received. Our team will contact you on WhatsApp today."
+                        if updated.get("lang") == "en"
+                        else "تم الاستلام. فريقنا بتواصل معك اليوم على واتساب."
+                    )
+                    updated["history"][-1]["text"] = reply
+                else:
+                    reply = (
+                        "I couldn't register the request right now. Please try again shortly."
+                        if updated.get("lang") == "en"
+                        else "تعذّر تسجيل الطلب هسا. حاول بعد شوي."
+                    )
+                    updated["history"][-1]["text"] = reply
+
+            self.store.save(session_id, updated)
+            return {"reply": reply, "submitted": submitted}

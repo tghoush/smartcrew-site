@@ -1,0 +1,35 @@
+[Unit]
+Description=SmartCrew Next.js Website
+After=network-online.target smartcrew-hermes.service
+Wants=network-online.target smartcrew-hermes.service
+
+[Service]
+Type=simple
+User=smartcrew
+Group=smartcrew
+WorkingDirectory=/opt/smartcrew-next
+EnvironmentFile=/etc/smartcrew-next.env
+ExecStart=/opt/smartcrew-next/node_modules/.bin/next start -H 127.0.0.1 -p 4750
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/opt/smartcrew-next/.leads-dev.jsonl
+MemoryHigh=768M
+MemoryMax=1G
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target
