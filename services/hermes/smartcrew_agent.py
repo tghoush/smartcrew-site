@@ -223,7 +223,13 @@ def parse_model_result(raw: str) -> dict[str, Any]:
 
 
 def _phone_from_message(message: str) -> str:
-    matches = re.findall(r"(?:\+|00)?\d[\d\s().-]{5,}\d", message or "")
+    # A long digit run inside an email, URL, or alphanumeric identifier is not a
+    # phone number. Bound candidates away from ASCII letters/digits/@ so later
+    # qualification answers cannot overwrite an already canonical WhatsApp.
+    matches = re.findall(
+        r"(?<![A-Za-z0-9@])(?:\+|00)?\d[\d\s().-]{5,}\d(?![A-Za-z0-9@])",
+        message or "",
+    )
     if not matches:
         return ""
     return max(matches, key=lambda value: len(re.sub(r"\D", "", value))).strip()

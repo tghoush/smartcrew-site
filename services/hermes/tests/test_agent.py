@@ -178,6 +178,19 @@ class ModelBoundaryTests(unittest.TestCase):
         self.assertNotIn("name", updated)
         self.assertTrue(updated["booking_intent"])
 
+    def test_email_digits_cannot_replace_existing_whatsapp(self):
+        state = {"lang": "ar", "whatsapp": "+999790000000", "calling_code": "+999"}
+        result = parse_model_result(json.dumps({
+            "reply": "ما اسم شركتك؟",
+            "fields": {"email": "qa-20260809t200323z@example.com"},
+        }))
+        updated, _ = apply_model_result(
+            state,
+            result,
+            current_message="qa-20260809t200323z@example.com",
+        )
+        self.assertEqual(updated["whatsapp"], "+999790000000")
+
     def test_user_phone_wins_over_truncated_local_model_extraction(self):
         state = {"lang": "ar"}
         result = parse_model_result(json.dumps({
