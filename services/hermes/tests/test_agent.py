@@ -296,6 +296,14 @@ class ModelBoundaryTests(unittest.TestCase):
 
 
 class SessionStoreTests(unittest.TestCase):
+    def test_session_database_permissions_are_owner_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "sessions.db"
+            path.touch(mode=0o644)
+            path.chmod(0o644)
+            SessionStore(path)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
     def test_sessions_expire_after_one_hour(self):
         with tempfile.TemporaryDirectory() as d:
             store = SessionStore(Path(d) / "sessions.db", ttl_seconds=3600)

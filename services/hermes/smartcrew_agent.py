@@ -393,6 +393,14 @@ class SessionStore:
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=5)
         db.execute("PRAGMA journal_mode=WAL")
+        # Conversation state and archive contain visitor PII. SQLite creates the
+        # main file and WAL sidecars using the process umask, which may otherwise
+        # leave them group/world-readable. Re-assert owner-only access on every
+        # connection so recreated sidecars are protected too.
+        for suffix in ("", "-wal", "-shm"):
+            file_path = Path(self.path + suffix)
+            if file_path.exists():
+                file_path.chmod(0o600)
         return db
 
     def load(self, session_id: str) -> dict[str, Any] | None:
