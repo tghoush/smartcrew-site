@@ -10,13 +10,35 @@ from smartcrew_agent import (
     OpenRouterClient,
     SessionStore,
     apply_model_result,
+    address_reply,
     detect_language,
     normalize_calling_code,
     normalize_whatsapp,
+    next_required_field,
     parse_model_result,
     ready_for_submission,
     validate_chat_request,
 )
+
+
+class PromptContractTests(unittest.TestCase):
+    def test_prompt_contains_owner_approved_service_and_qualification_contract(self):
+        prompt = Path(__file__).resolve().parents[1].joinpath("PROMPT.md").read_text(encoding="utf-8")
+        required = [
+            "أهلاً وسهلاً في سمارت كرو",
+            "Claude Skills",
+            "مهارات Claude",
+            "integrate AI across internal company operations",
+            "next_required_field",
+            "ما أكثر ما يستهلك وقت فريقك اليوم؟",
+            "كم عدد أفراد فريقك؟",
+            "السيد",
+            "السيدة",
+            "SmartCrew Assistant",
+            "Never call yourself Hermes",
+        ]
+        for phrase in required:
+            self.assertIn(phrase, prompt)
 
 
 class ContactRulesTests(unittest.TestCase):
@@ -24,6 +46,13 @@ class ContactRulesTests(unittest.TestCase):
         number, needs_code = normalize_whatsapp("079 123 4567", "")
         self.assertEqual(number, "0791234567")
         self.assertTrue(needs_code)
+
+    def test_any_number_without_plus_or_double_zero_needs_country_code(self):
+        for raw in ("0795906347", "971501234567", "4915123456789"):
+            with self.subTest(raw=raw):
+                number, needs_code = normalize_whatsapp(raw, "")
+                self.assertEqual(number, raw)
+                self.assertTrue(needs_code)
 
     def test_calling_code_combines_with_local_number_and_drops_trunk_zero(self):
         number, needs_code = normalize_whatsapp("079 123 4567", "+962")
@@ -39,14 +68,61 @@ class ContactRulesTests(unittest.TestCase):
         self.assertEqual(normalize_calling_code("962"), "+962")
         self.assertEqual(normalize_calling_code("Jordan"), "")
 
-    def test_submission_requires_name_company_and_full_whatsapp(self):
-        base = {"name": "أحمد", "company": "شركة", "whatsapp": "0791234567", "email": ""}
-        self.assertFalse(ready_for_submission(base))
-        base["whatsapp"] = "+962791234567"
-        self.assertTrue(ready_for_submission(base))
+    def test_submission_requires_every_form_step_and_full_whatsapp(self):
+        state = {
+            "name": "أحمد",
+            "company": "شركة",
+            "whatsapp": "+962791234567",
+            "email": "",
+        }
+        self.assertFalse(ready_for_submission(state))
+        state["focus"] = "التسويق وتأهيل العملاء"
+        self.assertFalse(ready_for_submission(state))
+        state["teamSize"] = "6–20"
+        self.assertFalse(ready_for_submission(state))
+        state["email"] = "ahmad@example.com"
+        self.assertTrue(ready_for_submission(state))
+
+    def test_local_whatsapp_keeps_full_form_unready(self):
+        state = {
+            "name": "أحمد",
+            "company": "شركة",
+            "focus": "التسويق وتأهيل العملاء",
+            "teamSize": "6–20",
+            "whatsapp": "0791234567",
+            "email": "ahmad@example.com",
+        }
+        self.assertFalse(ready_for_submission(state))
+
+    def test_next_required_field_follows_site_form_order(self):
+        state = {}
+        self.assertEqual(next_required_field(state), "name")
+        state["name"] = "خالد"
+        self.assertEqual(next_required_field(state), "company")
+        state["company"] = "تجربة"
+        self.assertEqual(next_required_field(state), "focus")
+        state["focus"] = "التسويق وتأهيل العملاء"
+        self.assertEqual(next_required_field(state), "teamSize")
+        state["teamSize"] = "6–20"
+        self.assertEqual(next_required_field(state), "whatsapp")
+        state["whatsapp"] = "0791234567"
+        self.assertEqual(next_required_field(state), "calling_code")
+        state["calling_code"] = "+962"
+        state["whatsapp"] = "+962791234567"
+        self.assertEqual(next_required_field(state), "email")
+        state["email"] = "khaled@example.com"
+        self.assertIsNone(next_required_field(state))
 
     def test_email_is_fallback_only_when_visitor_declines_whatsapp(self):
-        state = {"name": "Ahmad", "company": "Co", "whatsapp": "", "email": "a@co.com", "whatsapp_declined": False}
+        state = {
+            "name": "Ahmad",
+            "company": "Co",
+            "focus": "Marketing & lead qualification",
+            "teamSize": "1–5",
+            "whatsapp": "",
+            "email": "a@co.com",
+            "whatsapp_declined": False,
+        }
         self.assertFalse(ready_for_submission(state))
         state["whatsapp_declined"] = True
         self.assertTrue(ready_for_submission(state))
@@ -88,7 +164,48 @@ class ModelBoundaryTests(unittest.TestCase):
         }))
         updated, _ = apply_model_result(state, result)
         self.assertEqual(updated["whatsapp"], "+962791234567")
-        self.assertTrue(ready_for_submission({"name": "أ", "company": "ب", **updated}))
+        self.assertTrue(ready_for_submission({
+            "name": "أ",
+            "company": "ب",
+            "focus": "التسويق وتأهيل العملاء",
+            "teamSize": "1–5",
+            "email": "a@example.com",
+            **updated,
+        }))
+
+    def test_model_cannot_guess_calling_code_not_present_in_user_message(self):
+        state = {"lang": "ar", "whatsapp": "0791234567"}
+        result = parse_model_result(json.dumps({
+            "reply": "تم",
+            "fields": {"calling_code": "+962"},
+        }))
+        updated, reply = apply_model_result(state, result, current_message="الأردن")
+        self.assertEqual(updated["whatsapp"], "0791234567")
+        self.assertIn("رمز الدولة", reply)
+
+    def test_model_cannot_internationalize_local_number_without_user_code(self):
+        state = {"lang": "ar"}
+        result = parse_model_result(json.dumps({
+            "reply": "تم",
+            "fields": {"whatsapp": "+962791234567"},
+        }))
+        updated, reply = apply_model_result(state, result, current_message="0791234567")
+        self.assertEqual(updated["whatsapp"], "0791234567")
+        self.assertIn("رمز الدولة", reply)
+
+    def test_address_reply_uses_requested_arabic_honorific(self):
+        self.assertEqual(
+            address_reply({"lang": "ar", "name": "خالد تجربة", "title": "mr"}, "ما حجم فريقكم؟"),
+            "السيد خالد، ما حجم فريقكم؟",
+        )
+        self.assertEqual(
+            address_reply({"lang": "ar", "name": "سارة أحمد", "title": "ms"}, "ما حجم فريقكم؟"),
+            "السيدة سارة، ما حجم فريقكم؟",
+        )
+
+    def test_address_reply_does_not_duplicate_existing_honorific(self):
+        reply = "السيد خالد، ما حجم فريقكم؟"
+        self.assertEqual(address_reply({"lang": "ar", "name": "خالد", "title": "mr"}, reply), reply)
 
     def test_language_detection_uses_visitor_text(self):
         self.assertEqual(detect_language("How much does it cost?"), "en")
@@ -113,6 +230,38 @@ class SessionStoreTests(unittest.TestCase):
                 self.assertIsNone(store.load("abc"))
                 self.assertEqual(store.cleanup(), 1)
 
+    def test_full_conversation_archive_survives_session_cleanup(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = SessionStore(Path(d) / "sessions.db", ttl_seconds=3600)
+            with patch("smartcrew_agent.time.time", return_value=1000):
+                store.save("abc", {"history": []})
+                store.append_turn("abc", "user", "مرحبا")
+                store.append_turn("abc", "assistant", "أهلاً وسهلاً في سمارت كرو")
+            with patch("smartcrew_agent.time.time", return_value=4601):
+                self.assertEqual(store.cleanup(), 1)
+            self.assertEqual(
+                [(row["role"], row["text"]) for row in store.list_messages("abc")],
+                [("user", "مرحبا"), ("assistant", "أهلاً وسهلاً في سمارت كرو")],
+            )
+
+    def test_existing_session_history_is_backfilled_into_archive(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "sessions.db"
+            store = SessionStore(path, ttl_seconds=3600)
+            store.save("legacy-session", {
+                "history": [
+                    {"role": "user", "text": "مرحبا"},
+                    {"role": "assistant", "text": "أهلاً وسهلاً في سمارت كرو"},
+                ]
+            })
+            reopened = SessionStore(path, ttl_seconds=3600)
+            self.assertEqual(
+                [(item["role"], item["text"]) for item in reopened.list_messages("legacy-session")],
+                [("user", "مرحبا"), ("assistant", "أهلاً وسهلاً في سمارت كرو")],
+            )
+            SessionStore(path, ttl_seconds=3600)
+            self.assertEqual(len(reopened.list_messages("legacy-session")), 2)
+
     def test_submitted_session_stays_locked(self):
         with tempfile.TemporaryDirectory() as d:
             store = SessionStore(Path(d) / "sessions.db")
@@ -132,7 +281,10 @@ class ChatEngineTests(unittest.TestCase):
                     "fields": {
                         "name": "أحمد",
                         "company": "شركة ألف",
+                        "focus": "التسويق وتأهيل العملاء",
+                        "teamSize": "6–20",
                         "whatsapp": "+962791234567",
+                        "email": "ahmad@example.com",
                         "lang": "ar",
                     },
                 }, ensure_ascii=False)
@@ -148,7 +300,8 @@ class ChatEngineTests(unittest.TestCase):
             store = SessionStore(Path(d) / "sessions.db")
             model, leads = Model(), Leads()
             engine = ChatEngine(store, model, leads)
-            first = engine.handle("مهتم", "session-123")
+            first_message = "أنا أحمد من شركة ألف، نحتاج تأهيل العملاء، فريقنا 6–20، واتساب +962791234567 والبريد ahmad@example.com"
+            first = engine.handle(first_message, "session-123")
             second = engine.handle("شكراً", "session-123")
             self.assertTrue(first["submitted"])
             self.assertTrue(second["submitted"])
@@ -156,13 +309,17 @@ class ChatEngineTests(unittest.TestCase):
             self.assertEqual(leads.calls, 1)
             self.assertEqual(leads.last["page"], "hermes:web")
             self.assertNotIn("website", leads.last)
+            archived = store.list_messages("session-123")
+            self.assertEqual([turn["role"] for turn in archived], ["user", "assistant", "user", "assistant"])
+            self.assertEqual(archived[0]["text"], first_message)
+            self.assertEqual(archived[-1]["text"], second["reply"])
 
     def test_local_number_does_not_submit_until_calling_code_arrives(self):
         class Model:
             def __init__(self): self.index = 0
             def complete(self, message, state):
                 outputs = [
-                    {"reply": "شكراً", "fields": {"name": "أحمد", "company": "ألف", "whatsapp": "0791234567", "lang": "ar"}},
+                    {"reply": "شكراً", "fields": {"name": "أحمد", "company": "ألف", "focus": "التسويق وتأهيل العملاء", "teamSize": "1–5", "whatsapp": "0791234567", "email": "a@example.com", "lang": "ar"}},
                     {"reply": "تم", "fields": {"calling_code": "+962"}},
                 ]
                 value = outputs[self.index]
@@ -181,6 +338,51 @@ class ChatEngineTests(unittest.TestCase):
             second = engine.handle("+962", "session-456")
             self.assertTrue(second["submitted"])
             self.assertEqual(leads.calls, 1)
+
+    def test_chat_engine_rejects_model_guessed_country_code(self):
+        class Model:
+            def complete(self, message, state):
+                return json.dumps({
+                    "reply": "تم",
+                    "fields": {
+                        "name": "خالد",
+                        "company": "تجربة",
+                        "focus": "التسويق وتأهيل العملاء",
+                        "teamSize": "6–20",
+                        "whatsapp": "+962795906347",
+                        "calling_code": "+962",
+                        "email": "khaled@example.com",
+                        "lang": "ar",
+                    },
+                }, ensure_ascii=False)
+        class Leads:
+            calls = 0
+            def submit(self, lead):
+                self.calls += 1
+                return {"ok": True}
+
+        with tempfile.TemporaryDirectory() as d:
+            leads = Leads()
+            engine = ChatEngine(SessionStore(Path(d) / "db"), Model(), leads)
+            result = engine.handle("0795906347", "session-guess1")
+            self.assertIn("رمز الدولة", result["reply"])
+            self.assertFalse(result["submitted"])
+            self.assertEqual(leads.calls, 0)
+
+    def test_chat_engine_addresses_named_visitor_with_title(self):
+        class Model:
+            def complete(self, message, state):
+                return json.dumps({
+                    "reply": "ما اسم شركتك؟",
+                    "fields": {"name": "خالد تجربة", "title": "mr", "lang": "ar"},
+                }, ensure_ascii=False)
+        class Leads:
+            def submit(self, lead): raise AssertionError("must not submit")
+
+        with tempfile.TemporaryDirectory() as d:
+            engine = ChatEngine(SessionStore(Path(d) / "db"), Model(), Leads())
+            result = engine.handle("اسمي خالد تجربة", "session-title1")
+            self.assertEqual(result["reply"], "السيد خالد، ما اسم شركتك؟")
 
     def test_invalid_model_output_returns_safe_retry_without_state_corruption(self):
         class Model:
@@ -231,6 +433,8 @@ class TransportClientTests(unittest.TestCase):
         self.assertEqual(seen["payload"]["response_format"]["type"], "json_schema")
         self.assertLessEqual(len(seen["payload"]["messages"]), 22)
         self.assertNotIn("model-secret", json.dumps(seen["payload"]))
+        system_message = seen["payload"]["messages"][0]["content"]
+        self.assertIn('"next_required_field": "company"', system_message)
 
     def test_lead_client_pins_https_origin_and_authorization(self):
         seen = {}

@@ -1,10 +1,21 @@
 import json
+import os
 import threading
 import unittest
 import urllib.error
 import urllib.request
 
-from server import RateLimiter, create_server
+from unittest.mock import patch
+
+from server import RateLimiter, create_server, session_ttl_seconds
+
+
+class RuntimeConfigTests(unittest.TestCase):
+    def test_site_session_state_defaults_to_thirty_days_and_is_configurable(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(session_ttl_seconds(), 30 * 24 * 60 * 60)
+        with patch.dict(os.environ, {"SMARTCREW_SESSION_TTL_SECONDS": "86400"}, clear=True):
+            self.assertEqual(session_ttl_seconds(), 86400)
 
 
 class ApiServerIntegrationTests(unittest.TestCase):

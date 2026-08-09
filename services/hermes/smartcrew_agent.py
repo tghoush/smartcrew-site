@@ -25,6 +25,8 @@ ALLOWED_FIELDS = {
     "email",
     "calling_code",
     "whatsapp_declined",
+    "title",
+    "booking_intent",
     "lang",
 }
 
@@ -78,13 +80,46 @@ def detect_language(text: str) -> str:
     return "ar" if arabic_words >= latin_words else "en"
 
 
+def address_reply(state: dict[str, Any], reply: str) -> str:
+    name = str(state.get("name", "")).strip()
+    title = state.get("title")
+    if not name or title not in ("mr", "ms"):
+        return reply
+    first_name = name.split()[0]
+    if state.get("lang") == "en":
+        address = f"{'Mr.' if title == 'mr' else 'Ms.'} {first_name}"
+    else:
+        address = f"{'السيد' if title == 'mr' else 'السيدة'} {first_name}"
+    if reply.strip().startswith(address):
+        return reply
+    return f"{address}، {reply}"
+
+
+def next_required_field(state: dict[str, Any]) -> str | None:
+    for key in ("name", "company", "focus", "teamSize"):
+        if not str(state.get(key, "")).strip():
+            return key
+    if not state.get("whatsapp_declined"):
+        whatsapp, needs_code = normalize_whatsapp(state.get("whatsapp", ""))
+        if not whatsapp:
+            return "whatsapp"
+        if needs_code or not whatsapp.startswith("+"):
+            return "calling_code"
+    if not valid_email(state.get("email", "")):
+        return "email"
+    return None
+
+
 def ready_for_submission(state: dict[str, Any]) -> bool:
-    if not str(state.get("name", "")).strip() or not str(state.get("company", "")).strip():
+    required = ("name", "company", "focus", "teamSize")
+    if any(not str(state.get(key, "")).strip() for key in required):
+        return False
+    if not valid_email(state.get("email", "")):
         return False
     whatsapp, needs_code = normalize_whatsapp(state.get("whatsapp", ""))
     if whatsapp and not needs_code and whatsapp.startswith("+"):
         return True
-    return bool(state.get("whatsapp_declined")) and valid_email(state.get("email", ""))
+    return bool(state.get("whatsapp_declined"))
 
 
 def parse_model_result(raw: str) -> dict[str, Any]:
@@ -104,12 +139,33 @@ def parse_model_result(raw: str) -> dict[str, Any]:
     return {"reply": result["reply"].strip(), "fields": fields}
 
 
-def apply_model_result(state: dict[str, Any], result: dict[str, Any]) -> tuple[dict[str, Any], str]:
+def _phone_from_message(message: str) -> str:
+    matches = re.findall(r"(?:\+|00)?\d[\d\s().-]{5,}\d", message or "")
+    if not matches:
+        return ""
+    return max(matches, key=lambda value: len(re.sub(r"\D", "", value))).strip()
+
+
+def _message_contains_code(message: str, code: str) -> bool:
+    digits = re.sub(r"\D", "", code)
+    if not digits:
+        return False
+    return bool(re.search(rf"(?<!\d)(?:\+|00)?{re.escape(digits)}(?!\d)", message or ""))
+
+
+def apply_model_result(
+    state: dict[str, Any],
+    result: dict[str, Any],
+    current_message: str | None = None,
+) -> tuple[dict[str, Any], str]:
     updated = dict(state)
     fields = result["fields"]
     for key, value in fields.items():
-        if key == "whatsapp_declined":
+        if key in ("whatsapp_declined", "booking_intent"):
             updated[key] = bool(value)
+        elif key == "title":
+            if value in ("mr", "ms"):
+                updated[key] = value
         elif key == "lang":
             if value in ("ar", "en"):
                 updated[key] = value
@@ -118,9 +174,17 @@ def apply_model_result(state: dict[str, Any], result: dict[str, Any]) -> tuple[d
 
     incoming_code = fields.get("calling_code", updated.get("calling_code", ""))
     code = normalize_calling_code(incoming_code)
+    if current_message is not None and code and not _message_contains_code(current_message, code):
+        code = normalize_calling_code(updated.get("calling_code", ""))
+
     existing = updated.get("whatsapp", "")
     candidate = fields.get("whatsapp", "")
     candidate_number, _ = normalize_whatsapp(candidate)
+    if current_message is not None and candidate_number.startswith("+"):
+        raw_number = _phone_from_message(current_message)
+        raw_compact = raw_number.replace(" ", "")
+        if not raw_compact.startswith(("+", "00")):
+            candidate_number, _ = normalize_whatsapp(raw_number)
     base_number = candidate_number or existing
     whatsapp, needs_code = normalize_whatsapp(base_number, code)
     if whatsapp:
@@ -150,6 +214,34 @@ class SessionStore:
                 "CREATE TABLE IF NOT EXISTS sessions ("
                 "session_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at REAL NOT NULL)"
             )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS messages ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, "
+                "role TEXT NOT NULL CHECK(role IN ('user','assistant')), "
+                "text TEXT NOT NULL, created_at REAL NOT NULL)"
+            )
+            db.execute(
+                "CREATE INDEX IF NOT EXISTS messages_session_time "
+                "ON messages(session_id, created_at, id)"
+            )
+            legacy_rows = db.execute(
+                "SELECT s.session_id, s.state_json, s.updated_at FROM sessions s "
+                "WHERE NOT EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.session_id)"
+            ).fetchall()
+            for session_id, state_json, updated_at in legacy_rows:
+                try:
+                    history = json.loads(state_json).get("history", [])
+                except (json.JSONDecodeError, AttributeError):
+                    continue
+                for position, item in enumerate(history):
+                    if not isinstance(item, dict):
+                        continue
+                    role, text = item.get("role"), item.get("text")
+                    if role in ("user", "assistant") and isinstance(text, str) and text.strip():
+                        db.execute(
+                            "INSERT INTO messages(session_id, role, text, created_at) VALUES(?,?,?,?)",
+                            (session_id, role, text.strip(), float(updated_at) + position / 1_000_000),
+                        )
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=5)
@@ -177,6 +269,37 @@ class SessionStore:
                 "ON CONFLICT(session_id) DO UPDATE SET state_json=excluded.state_json, updated_at=excluded.updated_at",
                 (session_id, payload, time.time()),
             )
+
+    def append_turn(self, session_id: str, role: str, text: str) -> None:
+        if role not in ("user", "assistant") or not isinstance(text, str) or not text.strip():
+            raise ValueError("invalid archived turn")
+        with self._lock, self._connect() as db:
+            db.execute(
+                "INSERT INTO messages(session_id,role,text,created_at) VALUES(?,?,?,?)",
+                (session_id, role, text.strip()[:10_000], time.time()),
+            )
+
+    def list_messages(self, session_id: str | None = None, since: float | None = None) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if session_id is not None:
+            clauses.append("session_id = ?")
+            params.append(session_id)
+        if since is not None:
+            clauses.append("created_at >= ?")
+            params.append(since)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        with self._lock, self._connect() as db:
+            rows = db.execute(
+                "SELECT session_id, role, text, created_at FROM messages"
+                + where
+                + " ORDER BY created_at, id",
+                params,
+            ).fetchall()
+        return [
+            {"session_id": row[0], "role": row[1], "text": row[2], "created_at": row[3]}
+            for row in rows
+        ]
 
     def cleanup(self) -> int:
         with self._lock, self._connect() as db:
@@ -260,6 +383,7 @@ class OpenRouterClient:
 
     def complete(self, message: str, state: dict[str, Any]) -> str:
         state_without_history = {k: v for k, v in state.items() if k != "history"}
+        state_without_history["next_required_field"] = next_required_field(state)
         messages: list[dict[str, str]] = [{
             "role": "system",
             "content": self.system_prompt + "\n\nCURRENT_STATE_JSON:\n" + json.dumps(state_without_history, ensure_ascii=False),
@@ -286,6 +410,8 @@ class OpenRouterClient:
                             "email": {"type": "string"},
                             "calling_code": {"type": "string"},
                             "whatsapp_declined": {"type": "boolean"},
+                            "title": {"type": "string", "enum": ["mr", "ms"]},
+                            "booking_intent": {"type": "boolean"},
                             "lang": {"type": "string", "enum": ["ar", "en"]},
                         },
                         "additionalProperties": False,
@@ -358,6 +484,7 @@ class ChatEngine:
 
     def handle(self, message: str, session_id: str) -> dict[str, Any]:
         with self._session_lock(session_id):
+            self.store.append_turn(session_id, "user", message)
             state = self.store.load(session_id) or {
                 "lang": detect_language(message),
                 "submitted": False,
@@ -369,17 +496,21 @@ class ChatEngine:
                     if state.get("lang") == "en"
                     else "طلبك مسجّل. فريقنا بتواصل معك اليوم."
                 )
+                reply = address_reply(state, reply)
+                self.store.append_turn(session_id, "assistant", reply)
                 return {"reply": reply, "submitted": True}
 
             try:
                 result = parse_model_result(self.model.complete(message, state))
-                updated, reply = apply_model_result(state, result)
+                updated, reply = apply_model_result(state, result, current_message=message)
             except (ValueError, TypeError, RuntimeError):
                 reply = (
                     "I couldn't process that. Please try once more."
                     if state.get("lang") == "en"
                     else "ما قدرت أعالج الرسالة. حاول مرة ثانية."
                 )
+                reply = address_reply(state, reply)
+                self.store.append_turn(session_id, "assistant", reply)
                 return {"reply": reply, "submitted": False}
 
             history = list(updated.get("history") or [])[-18:]
@@ -420,5 +551,8 @@ class ChatEngine:
                     )
                     updated["history"][-1]["text"] = reply
 
+            reply = address_reply(updated, reply)
+            updated["history"][-1]["text"] = reply
             self.store.save(session_id, updated)
+            self.store.append_turn(session_id, "assistant", reply)
             return {"reply": reply, "submitted": submitted}

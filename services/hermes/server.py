@@ -12,6 +12,15 @@ from typing import Any, Callable
 from smartcrew_agent import ChatEngine, HttpLeadClient, OpenRouterClient, SessionStore, validate_chat_request
 
 MAX_BODY = 10_000
+DEFAULT_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
+
+
+def session_ttl_seconds() -> int:
+    try:
+        value = int(os.environ.get("SMARTCREW_SESSION_TTL_SECONDS", str(DEFAULT_SESSION_TTL_SECONDS)))
+    except ValueError:
+        return DEFAULT_SESSION_TTL_SECONDS
+    return min(DEFAULT_SESSION_TTL_SECONDS, max(3600, value))
 
 
 class RateLimiter:
@@ -133,7 +142,7 @@ def main() -> None:
     state_dir = Path(os.environ.get("SMARTCREW_STATE_DIR", root / "state"))
     token = os.environ.get("SMARTCREW_API_TOKEN", "")
     prompt = (root / "PROMPT.md").read_text(encoding="utf-8")
-    store = SessionStore(state_dir / "sessions.db", ttl_seconds=3600)
+    store = SessionStore(state_dir / "sessions.db", ttl_seconds=session_ttl_seconds())
     model = OpenRouterClient(
         api_key=os.environ.get("OPENROUTER_API_KEY", ""),
         model=os.environ.get("SMARTCREW_MODEL", "google/gemini-2.5-flash-lite"),

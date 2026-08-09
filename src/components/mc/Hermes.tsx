@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/lang-context";
 import { useEscape } from "@/lib/motion";
+import { responseDelayMs } from "@/lib/chat-timing";
 import { WHATSAPP } from "@/lib/strings";
 import { ChatMark, Chevron, CloseMark, WhatsAppMark } from "./Marks";
 
@@ -17,14 +18,40 @@ function useChat(open: boolean) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<"" | "offline" | "failed">("");
-  /* معرّف الجلسة يبقى في الذاكرة فقط — لا نكتب شيئاً عن الزائر على قرصه */
   const session = useRef("");
+  const initialized = useRef(false);
 
   useEffect(() => {
-    if (!open || session.current) return;
-    session.current = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    setMsgs([{ who: "bot", text: t.mc.chatGreeting }]);
+    if (!open || initialized.current) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("sc-smartcrew-assistant-conversation") ?? "null");
+      if (
+        saved && typeof saved.sessionId === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(saved.sessionId)
+        && Array.isArray(saved.msgs)
+      ) {
+        const restored = saved.msgs.filter((item: unknown): item is Msg => {
+          if (!item || typeof item !== "object") return false;
+          const value = item as Partial<Msg>;
+          return (value.who === "you" || value.who === "bot")
+            && typeof value.text === "string" && value.text.length <= 10_000;
+        });
+        session.current = saved.sessionId;
+        setMsgs(restored.length ? restored : [{ who: "bot", text: t.mc.chatGreeting }]);
+      }
+    } catch { /* تخزين جلسة المتصفح تالف أو محجوب — نبدأ جلسة سليمة */ }
+    if (!session.current) {
+      session.current = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      setMsgs([{ who: "bot", text: t.mc.chatGreeting }]);
+    }
+    initialized.current = true;
   }, [open, t.mc.chatGreeting]);
+
+  useEffect(() => {
+    if (!initialized.current || !session.current || !msgs.length) return;
+    try {
+      sessionStorage.setItem("sc-smartcrew-assistant-conversation", JSON.stringify({ sessionId: session.current, msgs }));
+    } catch { /* الخادم يحتفظ بالأرشيف حتى لو منع المتصفح التخزين المحلي */ }
+  }, [msgs]);
 
   const send = useCallback(async (text: string) => {
     const clean = text.trim();
@@ -32,6 +59,7 @@ function useChat(open: boolean) {
     setErr("");
     setMsgs((m) => [...m, { who: "you", text: clean }]);
     setBusy(true);
+    const minimumDelay = new Promise<void>((resolve) => setTimeout(resolve, responseDelayMs()));
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -39,6 +67,7 @@ function useChat(open: boolean) {
         body: JSON.stringify({ message: clean, sessionId: session.current }),
       });
       const data = await res.json().catch(() => ({}));
+      await minimumDelay;
       if (res.ok && data?.reply) {
         setMsgs((m) => [...m, { who: "bot", text: String(data.reply) }]);
       } else {
@@ -47,6 +76,7 @@ function useChat(open: boolean) {
         setErr(res.status === 503 ? "offline" : "failed");
       }
     } catch {
+      await minimumDelay;
       setErr("failed");
     } finally {
       setBusy(false);
@@ -134,7 +164,12 @@ export function HermesPanel({
         {msgs.map((m, i) => (
           <p key={i} className={`bubble bubble--${m.who}`}>{m.text}</p>
         ))}
-        {busy && <p className="bubble bubble--bot is-thinking">{t.mc.chatThinking}</p>}
+        {busy && (
+          <p className="bubble bubble--bot is-thinking" aria-label={t.mc.chatThinking}>
+            <span>{t.mc.chatThinking}</span>
+            <span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>
+          </p>
+        )}
 
         {err === "offline" && (
           <>
