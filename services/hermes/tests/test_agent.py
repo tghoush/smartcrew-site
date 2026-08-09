@@ -16,9 +16,30 @@ from smartcrew_agent import (
     normalize_whatsapp,
     next_required_field,
     parse_model_result,
+    public_guardrail_reply,
     ready_for_submission,
     validate_chat_request,
 )
+
+
+def qualified_fields(**overrides):
+    fields = {
+        "name": "أحمد",
+        "whatsapp": "+962795906347",
+        "email": "ahmad@example.com",
+        "company": "شركة ألف",
+        "industry": "مقاولات",
+        "teamSize": "6–15",
+        "painTask": "إعداد العروض والفواتير",
+        "focus": "أتمتة إعداد عروض الأسعار",
+        "customerManagement": "واتساب والرسائل",
+        "aiUsage": "نعم بشكل بسيط",
+        "readiness": "جاهز الآن",
+        "budget": "5,000–15,000 دولار",
+        "decisionRole": "نعم، صاحب القرار",
+    }
+    fields.update(overrides)
+    return fields
 
 
 class PromptContractTests(unittest.TestCase):
@@ -30,15 +51,43 @@ class PromptContractTests(unittest.TestCase):
             "مهارات Claude",
             "integrate AI across internal company operations",
             "next_required_field",
-            "ما أكثر ما يستهلك وقت فريقك اليوم؟",
-            "كم عدد أفراد فريقك؟",
+            "ما المهام المتكررة التي تستهلك وقت فريقك أكثر؟",
+            "ما نطاق الاستثمار التقريبي المناسب لتحسين عمليات شركتك؟",
             "السيد",
             "السيدة",
             "SmartCrew Assistant",
             "Never call yourself Hermes",
+            "السيد ثائر، مدير الشركة",
+            "Wolfsburg",
+            "فولفسبورغ",
+            "الكويت",
+            "السعودية",
+            "Do not invent or promise sector-specific solutions",
+            "budget",
+            "decisionRole",
         ]
         for phrase in required:
             self.assertIn(phrase, prompt)
+
+
+class PublicReplyGuardrailTests(unittest.TestCase):
+    def test_sector_specific_capability_question_uses_diplomatic_handoff(self):
+        reply = public_guardrail_reply("احنا بنشتغل بالمقاولات شو بتقدروا تعملو لنا", "ar")
+        self.assertIn("قطاعات مختلفة", reply)
+        self.assertIn("السيد ثائر، مدير الشركة", reply)
+        self.assertIn("مكالمة استكشافية قصيرة ومجانية", reply)
+        self.assertNotIn("تتبع المهام", reply)
+        self.assertNotIn("بنك معرفة", reply)
+
+    def test_location_reply_uses_only_approved_location_and_market(self):
+        reply = public_guardrail_reply("وين شركتكم؟", "ar")
+        self.assertIn("ألمانيا", reply)
+        self.assertIn("فولفسبورغ", reply)
+        self.assertIn("الكويت", reply)
+        self.assertIn("السعودية", reply)
+
+    def test_general_service_question_stays_with_model(self):
+        self.assertIsNone(public_guardrail_reply("شو خدماتكم؟", "ar"))
 
 
 class ContactRulesTests(unittest.TestCase):
@@ -69,63 +118,37 @@ class ContactRulesTests(unittest.TestCase):
         self.assertEqual(normalize_calling_code("Jordan"), "")
 
     def test_submission_requires_every_form_step_and_full_whatsapp(self):
-        state = {
-            "name": "أحمد",
-            "company": "شركة",
-            "whatsapp": "+962791234567",
-            "email": "",
-        }
-        self.assertFalse(ready_for_submission(state))
-        state["focus"] = "التسويق وتأهيل العملاء"
-        self.assertFalse(ready_for_submission(state))
-        state["teamSize"] = "6–20"
-        self.assertFalse(ready_for_submission(state))
-        state["email"] = "ahmad@example.com"
-        self.assertTrue(ready_for_submission(state))
+        complete = qualified_fields()
+        self.assertTrue(ready_for_submission(complete))
+        for key in (
+            "name", "whatsapp", "email", "company", "industry", "teamSize",
+            "painTask", "focus", "customerManagement", "aiUsage", "readiness",
+            "budget", "decisionRole",
+        ):
+            with self.subTest(key=key):
+                state = dict(complete)
+                state[key] = ""
+                self.assertFalse(ready_for_submission(state))
 
     def test_local_whatsapp_keeps_full_form_unready(self):
-        state = {
-            "name": "أحمد",
-            "company": "شركة",
-            "focus": "التسويق وتأهيل العملاء",
-            "teamSize": "6–20",
-            "whatsapp": "0791234567",
-            "email": "ahmad@example.com",
-        }
-        self.assertFalse(ready_for_submission(state))
+        self.assertFalse(ready_for_submission(qualified_fields(whatsapp="0791234567")))
 
     def test_next_required_field_follows_site_form_order(self):
         state = {}
-        self.assertEqual(next_required_field(state), "name")
-        state["name"] = "خالد"
-        self.assertEqual(next_required_field(state), "company")
-        state["company"] = "تجربة"
-        self.assertEqual(next_required_field(state), "focus")
-        state["focus"] = "التسويق وتأهيل العملاء"
-        self.assertEqual(next_required_field(state), "teamSize")
-        state["teamSize"] = "6–20"
-        self.assertEqual(next_required_field(state), "whatsapp")
-        state["whatsapp"] = "0791234567"
-        self.assertEqual(next_required_field(state), "calling_code")
-        state["calling_code"] = "+962"
-        state["whatsapp"] = "+962791234567"
-        self.assertEqual(next_required_field(state), "email")
-        state["email"] = "khaled@example.com"
+        ordered = [
+            "name", "whatsapp", "email", "company", "industry", "teamSize",
+            "painTask", "focus", "customerManagement", "aiUsage", "readiness",
+            "budget", "decisionRole",
+        ]
+        values = qualified_fields()
+        for key in ordered:
+            self.assertEqual(next_required_field(state), key)
+            state[key] = values[key]
         self.assertIsNone(next_required_field(state))
 
-    def test_email_is_fallback_only_when_visitor_declines_whatsapp(self):
-        state = {
-            "name": "Ahmad",
-            "company": "Co",
-            "focus": "Marketing & lead qualification",
-            "teamSize": "1–5",
-            "whatsapp": "",
-            "email": "a@co.com",
-            "whatsapp_declined": False,
-        }
-        self.assertFalse(ready_for_submission(state))
-        state["whatsapp_declined"] = True
-        self.assertTrue(ready_for_submission(state))
+    def test_local_phone_inserts_calling_code_immediately_after_whatsapp(self):
+        state = {"name": "خالد", "whatsapp": "0791234567"}
+        self.assertEqual(next_required_field(state), "calling_code")
 
 
 class ModelBoundaryTests(unittest.TestCase):
@@ -141,8 +164,18 @@ class ModelBoundaryTests(unittest.TestCase):
             "reply": "شكراً",
             "fields": {"whatsapp": "0791234567"},
         }))
-        updated, reply = apply_model_result(state, result)
+        updated, reply = apply_model_result(state, result, current_message="0791234567")
         self.assertEqual(updated["whatsapp"], "0791234567")
+        self.assertIn("رمز الدولة", reply)
+
+    def test_user_phone_wins_over_truncated_local_model_extraction(self):
+        state = {"lang": "ar"}
+        result = parse_model_result(json.dumps({
+            "reply": "شكراً",
+            "fields": {"whatsapp": "795906347"},
+        }))
+        updated, reply = apply_model_result(state, result, current_message="0795906347")
+        self.assertEqual(updated["whatsapp"], "0795906347")
         self.assertIn("رمز الدولة", reply)
 
     def test_calling_code_update_completes_existing_number(self):
@@ -164,14 +197,7 @@ class ModelBoundaryTests(unittest.TestCase):
         }))
         updated, _ = apply_model_result(state, result)
         self.assertEqual(updated["whatsapp"], "+962791234567")
-        self.assertTrue(ready_for_submission({
-            "name": "أ",
-            "company": "ب",
-            "focus": "التسويق وتأهيل العملاء",
-            "teamSize": "1–5",
-            "email": "a@example.com",
-            **updated,
-        }))
+        self.assertTrue(ready_for_submission(qualified_fields(**updated)))
 
     def test_model_cannot_guess_calling_code_not_present_in_user_message(self):
         state = {"lang": "ar", "whatsapp": "0791234567"}
@@ -280,15 +306,7 @@ class ChatEngineTests(unittest.TestCase):
                 self.calls += 1
                 return json.dumps({
                     "reply": "تم الاستلام، ونتواصل معك اليوم.",
-                    "fields": {
-                        "name": "أحمد",
-                        "company": "شركة ألف",
-                        "focus": "التسويق وتأهيل العملاء",
-                        "teamSize": "6–20",
-                        "whatsapp": "+962791234567",
-                        "email": "ahmad@example.com",
-                        "lang": "ar",
-                    },
+                    "fields": {**qualified_fields(), "lang": "ar"},
                 }, ensure_ascii=False)
 
         class Leads:
@@ -310,6 +328,8 @@ class ChatEngineTests(unittest.TestCase):
             self.assertEqual(model.calls, 1)
             self.assertEqual(leads.calls, 1)
             self.assertEqual(leads.last["page"], "hermes:web")
+            self.assertEqual(leads.last["budget"], "5,000–15,000 دولار")
+            self.assertEqual(leads.last["industry"], "مقاولات")
             self.assertNotIn("website", leads.last)
             archived = store.list_messages("session-123")
             self.assertEqual([turn["role"] for turn in archived], ["user", "assistant", "user", "assistant"])
@@ -321,7 +341,7 @@ class ChatEngineTests(unittest.TestCase):
             def __init__(self): self.index = 0
             def complete(self, message, state):
                 outputs = [
-                    {"reply": "شكراً", "fields": {"name": "أحمد", "company": "ألف", "focus": "التسويق وتأهيل العملاء", "teamSize": "1–5", "whatsapp": "0791234567", "email": "a@example.com", "lang": "ar"}},
+                    {"reply": "شكراً", "fields": {**qualified_fields(whatsapp="0791234567"), "lang": "ar"}},
                     {"reply": "تم", "fields": {"calling_code": "+962"}},
                 ]
                 value = outputs[self.index]
@@ -347,13 +367,8 @@ class ChatEngineTests(unittest.TestCase):
                 return json.dumps({
                     "reply": "تم",
                     "fields": {
-                        "name": "خالد",
-                        "company": "تجربة",
-                        "focus": "التسويق وتأهيل العملاء",
-                        "teamSize": "6–20",
-                        "whatsapp": "+962795906347",
+                        **qualified_fields(whatsapp="+962795906347"),
                         "calling_code": "+962",
-                        "email": "khaled@example.com",
                         "lang": "ar",
                     },
                 }, ensure_ascii=False)
@@ -436,7 +451,7 @@ class TransportClientTests(unittest.TestCase):
         self.assertLessEqual(len(seen["payload"]["messages"]), 22)
         self.assertNotIn("model-secret", json.dumps(seen["payload"]))
         system_message = seen["payload"]["messages"][0]["content"]
-        self.assertIn('"next_required_field": "company"', system_message)
+        self.assertIn('"next_required_field": "whatsapp"', system_message)
 
     def test_lead_client_pins_https_origin_and_authorization(self):
         seen = {}

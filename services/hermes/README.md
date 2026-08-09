@@ -15,9 +15,19 @@ Isolated backend agent used by `src/app/api/chat/route.ts`. The public website n
 
 ## Lead flow
 
-The assistant follows the website form order: full name → company → help/automation focus → team size → WhatsApp → country calling code when required → email.
+The assistant and website form share one required qualification contract and the same authenticated `/api/lead` endpoint:
 
-Any phone number that does **not** begin with `+` or `00` is local/unverified, regardless of length or leading digits. It cannot be submitted until the visitor explicitly provides the calling code. The lead is submitted only once and only after all form fields are complete.
+full name → WhatsApp with explicit international prefix (`+` or `00`) → email → company/business name → industry → team size → recurring time-consuming task(s) → one automation priority → current customer-management method → current AI usage → readiness → approximate investment range → decision-making role.
+
+Selection steps expose the same Arabic/English options in chat and form; recurring tasks allow multiple selections. The investment question is intentionally near the end and records qualification context, never a SmartCrew price quote.
+
+Any phone number that does **not** begin with `+` or `00` is local/unverified, regardless of length or leading digits. It cannot be submitted until the visitor explicitly provides the calling code. The visitor's literal number overrides model extraction so a model cannot silently drop the local trunk zero. The lead is submitted only once and only after all fields are complete.
+
+## Public answer guardrails
+
+- Sector-specific requests never receive invented workflows or promises. The assistant states that SmartCrew serves many sectors, defers exact recommendations to **Mr. Thaer, the company director**, and offers a short free discovery call with him.
+- The approved location response is **Wolfsburg, Germany**; the client focus is the Arabian Gulf, especially **Kuwait and Saudi Arabia**.
+- General service overviews may describe only the approved high-level SmartCrew service areas in `PROMPT.md`.
 
 ## Conversation retention
 

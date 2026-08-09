@@ -3,8 +3,9 @@
 export type Lang = "ar" | "en";
 
 export type Question =
-  | { key: "name" | "company"; type: "text"; title: string; ph: string; hint?: string }
-  | { key: "focus" | "teamSize"; type: "choice"; title: string; choices: string[]; hint?: string }
+  | { key: "name" | "company" | "focus"; type: "text"; title: string; ph: string; hint?: string }
+  | { key: "industry" | "teamSize" | "customerManagement" | "aiUsage" | "readiness" | "budget" | "decisionRole"; type: "choice"; title: string; choices: string[]; hint?: string }
+  | { key: "painTask"; type: "multiChoice"; title: string; choices: string[]; hint?: string }
   | { key: "whatsapp"; type: "tel"; title: string; ph: string; hint?: string }
   | { key: "email"; type: "email"; title: string; ph: string; hint?: string };
 
@@ -52,7 +53,7 @@ export interface Strings {
   proof1: string; proof2: string; proof3: string; proof4: string;
   footTag: string; toggle: string;
   ok: string; enterHint: string;
-  required: string; badEmail: string; badTel: string;
+  required: string; badEmail: string; badTel: string; badIntlTel: string;
   successKicker: string; successTitle: string; successBody: string;
   formAria: string;
   fallbackBig: string; fallbackSmall: string; waBtn: string; returnLink: string;
@@ -168,6 +169,7 @@ export const STRINGS: Record<Lang, Strings> = {
     required: "هذا الحقل مطلوب",
     badEmail: "يرجى إدخال بريد إلكتروني صحيح",
     badTel: "يرجى إدخال رقم صحيح",
+    badIntlTel: "أدخل رقم واتساب مع رمز الدولة، ويبدأ بـ + أو 00",
     successKicker: "الخطوة الأخيرة",
     successTitle: "تم الاستلام.",
     successBody: "استلمنا طلبك — فريقنا يتواصل معك اليوم لتحديد موعد مكالمتك الاستكشافية المجانية.",
@@ -181,13 +183,31 @@ export const STRINGS: Record<Lang, Strings> = {
     rateLimited: "محاولات كثيرة خلال دقيقة — انتظر قليلاً ثم أعد المحاولة.",
     questions: [
       { key: "name", type: "text", title: "ما اسمك الكامل؟", ph: "اكتب اسمك هنا" },
-      { key: "company", type: "text", title: "ما اسم شركتك؟", ph: "اسم الشركة" },
-      { key: "focus", type: "choice", title: "ما أكثر ما يستهلك وقت فريقك اليوم؟",
-        choices: ["أنظمة التشغيل والإنتاج", "التسويق وتأهيل العملاء", "بنك المعرفة ودعم الفريق", "شيء آخر"] },
-      { key: "teamSize", type: "choice", title: "كم عدد أفراد فريقك؟",
-        choices: ["1–5", "6–20", "21–50", "أكثر من 50"] },
-      { key: "whatsapp", type: "tel", title: "رقم الواتساب للتواصل؟", ph: "+965 5000 0000", hint: "واتساب هو قناتنا الأساسية للتواصل السريع" },
-      { key: "email", type: "email", title: "بريدك الإلكتروني؟", ph: "name@company.com", hint: "نرسل عليه تأكيد الموعد" },
+      { key: "whatsapp", type: "tel", title: "رقم الواتساب مع رمز الدولة؟", ph: "+965 5000 0000", hint: "رح يتم التواصل مباشرة على رقم الواتساب" },
+      { key: "email", type: "email", title: "ما بريدك الإلكتروني؟", ph: "name@company.com", hint: "نرسل عليه تأكيد الموعد" },
+      { key: "company", type: "text", title: "ما اسم الشركة أو النشاط التجاري؟", ph: "اسم الشركة" },
+      { key: "industry", type: "choice", title: "في أي مجال تعمل؟", choices: [
+        "تجارة إلكترونية", "عيادات وخدمات طبية", "مطاعم وضيافة", "عقارات", "تعليم وتدريب",
+        "خدمات مهنية", "وكالات تسويق", "مقاولات", "تقنية", "مجال آخر",
+      ] },
+      { key: "teamSize", type: "choice", title: "كم عدد الموظفين؟",
+        choices: ["أعمل بمفردي", "2–5", "6–15", "16–50", "أكثر من 50"] },
+      { key: "painTask", type: "multiChoice", title: "ما المهام المتكررة التي تستهلك وقت فريقك أكثر؟", hint: "يمكنك اختيار أكثر من إجابة", choices: [
+        "الرد على استفسارات العملاء", "متابعة العملاء المحتملين", "إدخال البيانات", "إعداد العروض والفواتير",
+        "الرد على واتساب/إنستغرام", "نشر المحتوى", "جدولة المواعيد", "مهام أخرى",
+      ] },
+      { key: "focus", type: "text", title: "لو أتمتت شيئاً واحداً غداً، فما هو؟", ph: "سطر واحد يكفي", hint: "لا داعي للتفصيل" },
+      { key: "customerManagement", type: "choice", title: "كيف تدير علاقاتك مع العملاء حالياً؟",
+        choices: ["واتساب والرسائل", "جداول Excel/Google Sheets", "نظام CRM", "لا يوجد نظام منظّم", "نظام آخر"] },
+      { key: "aiUsage", type: "choice", title: "هل تستخدم أدوات ذكاء اصطناعي حالياً؟",
+        choices: ["نعم بشكل منظّم", "نعم بشكل بسيط", "لا، لكن مهتم جداً", "لا، ولا أعرف من أين أبدأ"] },
+      { key: "readiness", type: "choice", title: "ما مدى جاهزيتك للبدء؟",
+        choices: ["جاهز الآن", "خلال 1–3 أشهر", "في مرحلة استكشاف"] },
+      { key: "budget", type: "choice", title: "ما نطاق الاستثمار التقريبي المناسب لتحسين عمليات شركتك؟", hint: "يساعدنا نجهّز توصيات واقعية قبل المكالمة", choices: [
+        "أقل من 5,000 دولار", "5,000–15,000 دولار", "15,000–35,000 دولار", "أكثر من 35,000 دولار",
+      ] },
+      { key: "decisionRole", type: "choice", title: "هل أنت صاحب القرار؟",
+        choices: ["نعم، صاحب القرار", "أحد صنّاع القرار", "أقدّم التوصية والقرار لغيري"] },
     ],
   },
   en: {
@@ -296,6 +316,7 @@ export const STRINGS: Record<Lang, Strings> = {
     required: "This field is required",
     badEmail: "Please enter a valid email",
     badTel: "Please enter a valid number",
+    badIntlTel: "Enter WhatsApp with country code, starting with + or 00",
     successKicker: "LAST STEP",
     successTitle: "Received.",
     successBody: "We've got your request — our team reaches you today to set your free discovery call.",
@@ -309,13 +330,31 @@ export const STRINGS: Record<Lang, Strings> = {
     rateLimited: "Too many attempts in one minute — wait a moment and try again.",
     questions: [
       { key: "name", type: "text", title: "What's your full name?", ph: "Type your name" },
-      { key: "company", type: "text", title: "What's your company called?", ph: "Company name" },
-      { key: "focus", type: "choice", title: "What consumes most of your team's time?",
-        choices: ["Operations & production systems", "Marketing & lead qualification", "Knowledge bank & team enablement", "Something else"] },
-      { key: "teamSize", type: "choice", title: "How big is your team?",
-        choices: ["1–5", "6–20", "21–50", "More than 50"] },
-      { key: "whatsapp", type: "tel", title: "Your WhatsApp number?", ph: "+965 5000 0000", hint: "WhatsApp is our main channel" },
-      { key: "email", type: "email", title: "Your email?", ph: "name@company.com", hint: "We send the confirmation there" },
+      { key: "whatsapp", type: "tel", title: "WhatsApp number with country code?", ph: "+965 5000 0000", hint: "We'll contact you directly on WhatsApp" },
+      { key: "email", type: "email", title: "What's your email?", ph: "name@company.com", hint: "We send the meeting confirmation there" },
+      { key: "company", type: "text", title: "What's your company or business called?", ph: "Company name" },
+      { key: "industry", type: "choice", title: "Which industry are you in?", choices: [
+        "E-commerce", "Medical clinics & services", "Restaurants & hospitality", "Real estate", "Education & training",
+        "Professional services", "Marketing agencies", "Construction", "Technology", "Other industry",
+      ] },
+      { key: "teamSize", type: "choice", title: "How many employees do you have?",
+        choices: ["I work alone", "2–5", "6–15", "16–50", "More than 50"] },
+      { key: "painTask", type: "multiChoice", title: "Which recurring tasks consume most of your team's time?", hint: "You can choose more than one", choices: [
+        "Answering customer inquiries", "Following up with leads", "Data entry", "Preparing proposals & invoices",
+        "Replying on WhatsApp/Instagram", "Publishing content", "Scheduling appointments", "Other tasks",
+      ] },
+      { key: "focus", type: "text", title: "If you could automate one thing tomorrow, what would it be?", ph: "One line is enough", hint: "No need for detail" },
+      { key: "customerManagement", type: "choice", title: "How do you manage customer relationships today?",
+        choices: ["WhatsApp & messages", "Excel/Google Sheets", "CRM system", "No organized system", "Another system"] },
+      { key: "aiUsage", type: "choice", title: "Do you currently use AI tools?",
+        choices: ["Yes, systematically", "Yes, in a basic way", "No, but very interested", "No, and unsure where to start"] },
+      { key: "readiness", type: "choice", title: "How ready are you to begin?",
+        choices: ["Ready now", "Within 1–3 months", "Exploring for now"] },
+      { key: "budget", type: "choice", title: "What approximate investment range fits improving your operations?", hint: "This helps us prepare realistic recommendations", choices: [
+        "Under $5,000", "$5,000–$15,000", "$15,000–$35,000", "More than $35,000",
+      ] },
+      { key: "decisionRole", type: "choice", title: "Are you a decision-maker?",
+        choices: ["Yes, I am the decision-maker", "I am one of the decision-makers", "I recommend; someone else decides"] },
     ],
   },
 };

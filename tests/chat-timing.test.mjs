@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { responseDelayMs } from "../src/lib/chat-timing.ts";
+import { isInternationalWhatsApp } from "../src/lib/validation.ts";
 import { readFileSync } from "node:fs";
 
 const stringsSource = readFileSync(new URL("../src/lib/strings.ts", import.meta.url), "utf8");
@@ -28,7 +29,43 @@ test("public chatbot uses the conventional SmartCrew Assistant name", () => {
 });
 
 test("conversation persists for the browser tab session, not permanently on the device", () => {
-  assert.match(chatSource, /sessionStorage\.getItem\("sc-smartcrew-assistant-conversation"\)/);
-  assert.match(chatSource, /sessionStorage\.setItem\("sc-smartcrew-assistant-conversation"/);
-  assert.doesNotMatch(chatSource, /localStorage\.(getItem|setItem)\("sc-hermes-conversation"/);
+  assert.match(chatSource, /sessionStorage\.getItem\(/);
+  assert.match(chatSource, /sessionStorage\.setItem\(/);
+  assert.doesNotMatch(chatSource, /localStorage\./);
+});
+
+test("WhatsApp must carry an explicit international prefix", () => {
+  assert.equal(isInternationalWhatsApp("+962 79 590 6347"), true);
+  assert.equal(isInternationalWhatsApp("00962 79 590 6347"), true);
+  assert.equal(isInternationalWhatsApp("0795906347"), false);
+  assert.equal(isInternationalWhatsApp("962795906347"), false);
+});
+
+test("form uses the expanded shared qualification order and budget choices", () => {
+  const keys = [
+    "name", "whatsapp", "email", "company", "industry", "teamSize",
+    "painTask", "focus", "customerManagement", "aiUsage", "readiness",
+    "budget", "decisionRole",
+  ];
+  for (const langStart of [stringsSource.indexOf("ar: {"), stringsSource.indexOf("en: {")]) {
+    let cursor = langStart;
+    for (const key of keys) {
+      const next = stringsSource.indexOf(`key: "${key}"`, cursor);
+      assert.ok(next > cursor, `${key} is missing or out of order`);
+      cursor = next;
+    }
+  }
+  assert.match(stringsSource, /5,000–15,000 دولار/);
+  assert.match(stringsSource, /15,000–35,000 دولار/);
+  assert.match(stringsSource, /مقاولات/);
+});
+
+test("lead endpoint validates and transports every qualification field", () => {
+  for (const key of [
+    "industry", "painTask", "customerManagement", "aiUsage", "readiness", "budget", "decisionRole",
+  ]) {
+    assert.match(leadRouteSource, new RegExp(`body\\.${key}`));
+  }
+  assert.match(leadRouteSource, /isInternationalWhatsApp\(lead\.whatsapp\)/);
+  assert.match(leadRouteSource, /lead\.budget/);
 });

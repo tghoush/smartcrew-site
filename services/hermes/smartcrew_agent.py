@@ -19,8 +19,15 @@ PHONE_ALLOWED_RE = re.compile(r"^[+\d\s().-]+$")
 ALLOWED_FIELDS = {
     "name",
     "company",
-    "focus",
+    "industry",
     "teamSize",
+    "painTask",
+    "focus",
+    "customerManagement",
+    "aiUsage",
+    "readiness",
+    "budget",
+    "decisionRole",
     "whatsapp",
     "email",
     "calling_code",
@@ -80,6 +87,50 @@ def detect_language(text: str) -> str:
     return "ar" if arabic_words >= latin_words else "en"
 
 
+def public_guardrail_reply(message: str, lang: str) -> str | None:
+    """Pin high-risk public facts and prevent speculative sector promises."""
+    text = " ".join(str(message or "").lower().split())
+    if not text:
+        return None
+
+    location_question = (
+        any(token in text for token in ("وين", "أين", "اين", "where", "located", "based"))
+        and any(token in text for token in ("شرك", "مقر", "موقع", "office", "company", "you"))
+    )
+    if location_question:
+        if lang == "en":
+            return "SmartCrew is based in Wolfsburg, Germany. Our client focus is the Arabian Gulf, especially Kuwait and Saudi Arabia."
+        return "مقرّ سمارت كرو في ألمانيا، بمدينة فولفسبورغ، وشريحة عملائنا في الخليج العربي، وبالتحديد الكويت والسعودية."
+
+    capability_question = any(
+        token in text
+        for token in (
+            "شو بتقدر", "شو تقدر", "ماذا تستطيع", "ماذا تقدم", "كيف تساعد",
+            "what can you", "what could you", "how can you help", "what do you offer us",
+        )
+    )
+    company_specific = any(
+        token in text
+        for token in (
+            "لنا", "إلنا", "النا", "لشركتنا", "شركتنا", "بنشتغل", "نعمل في", "مجالنا", "قطاعنا",
+            "for us", "our company", "we work", "we are in", "our sector", "our business",
+        )
+    )
+    if capability_question and company_specific:
+        if lang == "en":
+            return (
+                "SmartCrew serves companies across many sectors, and we can certainly explore how to help you. "
+                "Rather than give you a generic or speculative answer, Mr. Thaer, the company director, should first understand your operation and needs. "
+                "If you like, I can arrange a short free discovery call with him."
+            )
+        return (
+            "سمارت كرو بتخدم شركات من قطاعات مختلفة، وبالتأكيد ممكن نساعدكم. "
+            "لكن حتى ما أعطيكم جواباً عاماً أو افتراضياً، الأفضل يفهم السيد ثائر، مدير الشركة، طبيعة عملكم واحتياجكم أولاً ويحدد الأنسب. "
+            "إذا بتحبوا، بحجز لكم معه مكالمة استكشافية قصيرة ومجانية."
+        )
+    return None
+
+
 def address_reply(state: dict[str, Any], reply: str) -> str:
     name = str(state.get("name", "")).strip()
     title = state.get("title")
@@ -104,30 +155,54 @@ def address_reply(state: dict[str, Any], reply: str) -> str:
 
 
 def next_required_field(state: dict[str, Any]) -> str | None:
-    for key in ("name", "company", "focus", "teamSize"):
-        if not str(state.get(key, "")).strip():
+    if not str(state.get("name", "")).strip():
+        return "name"
+    whatsapp, needs_code = normalize_whatsapp(state.get("whatsapp", ""))
+    if not whatsapp:
+        return "whatsapp"
+    if needs_code or not whatsapp.startswith("+"):
+        return "calling_code"
+    for key in (
+        "email",
+        "company",
+        "industry",
+        "teamSize",
+        "painTask",
+        "focus",
+        "customerManagement",
+        "aiUsage",
+        "readiness",
+        "budget",
+        "decisionRole",
+    ):
+        if key == "email":
+            if not valid_email(state.get(key, "")):
+                return key
+        elif not str(state.get(key, "")).strip():
             return key
-    if not state.get("whatsapp_declined"):
-        whatsapp, needs_code = normalize_whatsapp(state.get("whatsapp", ""))
-        if not whatsapp:
-            return "whatsapp"
-        if needs_code or not whatsapp.startswith("+"):
-            return "calling_code"
-    if not valid_email(state.get("email", "")):
-        return "email"
     return None
 
 
 def ready_for_submission(state: dict[str, Any]) -> bool:
-    required = ("name", "company", "focus", "teamSize")
+    required = (
+        "name",
+        "company",
+        "industry",
+        "teamSize",
+        "painTask",
+        "focus",
+        "customerManagement",
+        "aiUsage",
+        "readiness",
+        "budget",
+        "decisionRole",
+    )
     if any(not str(state.get(key, "")).strip() for key in required):
         return False
     if not valid_email(state.get("email", "")):
         return False
     whatsapp, needs_code = normalize_whatsapp(state.get("whatsapp", ""))
-    if whatsapp and not needs_code and whatsapp.startswith("+"):
-        return True
-    return bool(state.get("whatsapp_declined"))
+    return bool(whatsapp and not needs_code and whatsapp.startswith("+"))
 
 
 def parse_model_result(raw: str) -> dict[str, Any]:
@@ -188,11 +263,13 @@ def apply_model_result(
     existing = updated.get("whatsapp", "")
     candidate = fields.get("whatsapp", "")
     candidate_number, _ = normalize_whatsapp(candidate)
-    if current_message is not None and candidate_number.startswith("+"):
+    if current_message is not None:
         raw_number = _phone_from_message(current_message)
-        raw_compact = raw_number.replace(" ", "")
-        if not raw_compact.startswith(("+", "00")):
-            candidate_number, _ = normalize_whatsapp(raw_number)
+        raw_candidate, _ = normalize_whatsapp(raw_number)
+        if raw_candidate:
+            # The visitor's literal number is authoritative. Model extraction may
+            # reformat or drop a leading trunk zero and must never cost us the lead.
+            candidate_number = raw_candidate
     base_number = candidate_number or existing
     whatsapp, needs_code = normalize_whatsapp(base_number, code)
     if whatsapp:
@@ -412,8 +489,15 @@ class OpenRouterClient:
                         "properties": {
                             "name": {"type": "string"},
                             "company": {"type": "string"},
-                            "focus": {"type": "string"},
+                            "industry": {"type": "string"},
                             "teamSize": {"type": "string"},
+                            "painTask": {"type": "string"},
+                            "focus": {"type": "string"},
+                            "customerManagement": {"type": "string"},
+                            "aiUsage": {"type": "string"},
+                            "readiness": {"type": "string"},
+                            "budget": {"type": "string"},
+                            "decisionRole": {"type": "string"},
                             "whatsapp": {"type": "string"},
                             "email": {"type": "string"},
                             "calling_code": {"type": "string"},
@@ -511,6 +595,9 @@ class ChatEngine:
             try:
                 result = parse_model_result(self.model.complete(message, state))
                 updated, reply = apply_model_result(state, result, current_message=message)
+                pinned_reply = public_guardrail_reply(message, str(updated.get("lang", "ar")))
+                if pinned_reply is not None:
+                    reply = pinned_reply
             except (ValueError, TypeError, RuntimeError):
                 reply = (
                     "I couldn't process that. Please try once more."
@@ -530,8 +617,15 @@ class ChatEngine:
                 lead = {
                     "name": str(updated.get("name", ""))[:500],
                     "company": str(updated.get("company", ""))[:500],
-                    "focus": str(updated.get("focus", ""))[:500],
+                    "industry": str(updated.get("industry", ""))[:500],
                     "teamSize": str(updated.get("teamSize", ""))[:500],
+                    "painTask": str(updated.get("painTask", ""))[:500],
+                    "focus": str(updated.get("focus", ""))[:500],
+                    "customerManagement": str(updated.get("customerManagement", ""))[:500],
+                    "aiUsage": str(updated.get("aiUsage", ""))[:500],
+                    "readiness": str(updated.get("readiness", ""))[:500],
+                    "budget": str(updated.get("budget", ""))[:500],
+                    "decisionRole": str(updated.get("decisionRole", ""))[:500],
                     "whatsapp": str(updated.get("whatsapp", ""))[:500],
                     "email": str(updated.get("email", ""))[:500],
                     "lang": "en" if updated.get("lang") == "en" else "ar",

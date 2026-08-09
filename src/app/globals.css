@@ -876,7 +876,7 @@ input,textarea,select{font:inherit;color:inherit}
 .q__input:focus{border-bottom-color:var(--white)}
 .q__input.is-ltr{direction:ltr;text-align:start;font-family:var(--f-latin)}
 
-.q__choices{display:grid;gap:8px;margin-top:clamp(12px,2vh,20px);max-width:560px}
+.q__choices{display:grid;gap:8px;margin-top:clamp(12px,2vh,20px);max-width:560px;max-height:min(52vh,480px);overflow-y:auto;padding-inline-end:4px;overscroll-behavior:contain}
 .choice{
   display:flex;align-items:center;gap:12px;
   padding:12px 14px;

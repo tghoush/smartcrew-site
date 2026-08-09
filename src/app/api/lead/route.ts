@@ -1,7 +1,7 @@
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextResponse } from "next/server";
-import { isValidEmail, hasMinPhoneDigits } from "@/lib/validation";
+import { isValidEmail, hasMinPhoneDigits, isInternationalWhatsApp } from "@/lib/validation";
 
 /**
  * استقبال الليدز — بديل TypeScript عن Edge Function/السيرفر المحلي القديم.
@@ -13,8 +13,15 @@ import { isValidEmail, hasMinPhoneDigits } from "@/lib/validation";
 interface LeadPayload {
   name: string;
   company: string;
-  focus: string;
+  industry: string;
   teamSize: string;
+  painTask: string;
+  focus: string;
+  customerManagement: string;
+  aiUsage: string;
+  readiness: string;
+  budget: string;
+  decisionRole: string;
   whatsapp: string;
   email: string;
   lang: string;
@@ -63,8 +70,15 @@ function validate(
   const lead: LeadPayload = {
     name: clean(body.name),
     company: clean(body.company),
-    focus: clean(body.focus),
+    industry: clean(body.industry),
     teamSize: clean(body.teamSize),
+    painTask: clean(body.painTask),
+    focus: clean(body.focus),
+    customerManagement: clean(body.customerManagement),
+    aiUsage: clean(body.aiUsage),
+    readiness: clean(body.readiness),
+    budget: clean(body.budget),
+    decisionRole: clean(body.decisionRole),
     whatsapp: clean(body.whatsapp),
     email: clean(body.email),
     lang: clean(body.lang) === "en" ? "en" : "ar",
@@ -73,9 +87,15 @@ function validate(
     /* المصدر يقرّره التوكن لا الحمولة — وإلا ادّعى أي زائر أنه هيرميس */
     source,
   };
-  if (!lead.name || !lead.company) return { lead: null, error: "missing name/company" };
-  const hasContact = hasMinPhoneDigits(lead.whatsapp) || isValidEmail(lead.email);
-  if (!hasContact) return { lead: null, error: "missing valid contact" };
+  const required = [
+    lead.name, lead.company, lead.industry, lead.teamSize, lead.painTask, lead.focus,
+    lead.customerManagement, lead.aiUsage, lead.readiness, lead.budget, lead.decisionRole,
+  ];
+  if (required.some((value) => !value)) return { lead: null, error: "missing qualification fields" };
+  if (!isValidEmail(lead.email)) return { lead: null, error: "missing valid email" };
+  if (!hasMinPhoneDigits(lead.whatsapp) || !isInternationalWhatsApp(lead.whatsapp)) {
+    return { lead: null, error: "missing international WhatsApp" };
+  }
   return { lead };
 }
 
@@ -119,7 +139,11 @@ async function notifyTelegram(lead: LeadPayload): Promise<boolean> {
       ? "🤖 <b>ليد جديد من مساعد سمارت كرو</b>"
       : "🟢 <b>ليد جديد — سمارت كرو</b>",
     `👤 ${esc(lead.name)} — ${esc(lead.company)}`,
-    `🎯 ${esc(lead.focus)} · فريق ${esc(lead.teamSize)}`,
+    `🏢 ${esc(lead.industry)} · فريق ${esc(lead.teamSize)}`,
+    `⏳ ${esc(lead.painTask)}`,
+    `⚙️ الأولوية: ${esc(lead.focus)}`,
+    `🗂 العملاء: ${esc(lead.customerManagement)} · AI: ${esc(lead.aiUsage)}`,
+    `🚀 ${esc(lead.readiness)} · 💰 ${esc(lead.budget)} · القرار: ${esc(lead.decisionRole)}`,
     `📱 ${esc(lead.whatsapp)}`,
     `✉️ ${esc(lead.email)}`,
     `🌐 ${esc(lead.lang)} · ${esc(lead.page)}`,

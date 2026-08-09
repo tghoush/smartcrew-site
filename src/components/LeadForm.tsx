@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/lang-context";
 import { useScrollLock } from "@/lib/motion";
 import { BOOKING_URL, WHATSAPP, type Question } from "@/lib/strings";
-import { isValidEmail, hasMinPhoneDigits } from "@/lib/validation";
+import { isValidEmail, hasMinPhoneDigits, isInternationalWhatsApp } from "@/lib/validation";
 import { ArrowMark, CheckMark, ChevronMark, CloseMark, WhatsAppMark } from "./mc/Marks";
 import { Scene } from "./mc/Media";
 
 type Answers = Partial<Record<Question["key"], string>>;
 type SendState = "idle" | "sending" | "failed" | "rate_limited";
+const MULTI_SEPARATOR = " | ";
 
 export function LeadForm({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t, lang } = useLang();
@@ -61,6 +62,7 @@ export function LeadForm({ open, onClose }: { open: boolean; onClose: () => void
     if (!v) { showError(i, t.required); return false; }
     if (q.type === "email" && !isValidEmail(v)) { showError(i, t.badEmail); return false; }
     if (q.type === "tel" && !hasMinPhoneDigits(v)) { showError(i, t.badTel); return false; }
+    if (q.type === "tel" && !isInternationalWhatsApp(v)) { showError(i, t.badIntlTel); return false; }
     return true;
   }, [answers, t]);
 
@@ -112,6 +114,15 @@ export function LeadForm({ open, onClose }: { open: boolean; onClose: () => void
 
   const selectChoice = useCallback((q: Question, value: string) => {
     const i = t.questions.indexOf(q);
+    if (q.type === "multiChoice") {
+      setAnswers((a) => {
+        const selected = (a[q.key] ?? "").split(MULTI_SEPARATOR).filter(Boolean);
+        const next = selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value];
+        return { ...a, [q.key]: next.join(MULTI_SEPARATOR) };
+      });
+      hideError(i);
+      return; /* متعدد الخيارات: زر «حسناً» هو الذي ينقل للخطوة التالية */
+    }
     setAnswers((a) => ({ ...a, [q.key]: value }));
     hideError(i);
     /* تقدّم تلقائي بعد لحظة — فقط إذا ما زلنا على نفس الخطوة */
@@ -145,7 +156,7 @@ export function LeadForm({ open, onClose }: { open: boolean; onClose: () => void
         e.preventDefault(); void advance(); return;
       }
       const q = t.questions[current];
-      if (q && q.type === "choice" && /^[1-9]$/.test(e.key)) {
+      if (q && (q.type === "choice" || q.type === "multiChoice") && /^[1-9]$/.test(e.key)) {
         const idx = +e.key - 1;
         if (idx < q.choices.length) selectChoice(q, q.choices[idx]);
       }
@@ -178,17 +189,23 @@ export function LeadForm({ open, onClose }: { open: boolean; onClose: () => void
             <div className="q__title">{q.title}</div>
             {q.hint && <div className="q__hint">{q.hint}</div>}
 
-            {q.type === "choice" ? (
+            {q.type === "choice" || q.type === "multiChoice" ? (
               <div className="q__choices">
-                {q.choices.map((c, ci) => (
+                {q.choices.map((c) => {
+                  const selected = q.type === "multiChoice"
+                    ? (answers[q.key] ?? "").split(MULTI_SEPARATOR).includes(c)
+                    : answers[q.key] === c;
+                  return (
                   <button
                     key={c} type="button"
-                    className={`choice${answers[q.key] === c ? " is-selected" : ""}`}
+                    className={`choice${selected ? " is-selected" : ""}`}
+                    aria-pressed={selected}
                     onClick={() => selectChoice(q, c)}
                   >
                     <span dir="auto">{c}</span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="q__field">

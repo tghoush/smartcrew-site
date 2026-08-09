@@ -11,3 +11,8 @@ export function isValidEmail(v: string): boolean {
 export function hasMinPhoneDigits(v: string): boolean {
   return v.replace(/[^\d]/g, "").length >= MIN_PHONE_DIGITS;
 }
+
+export function isInternationalWhatsApp(v: string): boolean {
+  const compact = v.trim().replace(/[\s().-]/g, "");
+  return (compact.startsWith("+") || compact.startsWith("00")) && hasMinPhoneDigits(compact);
+}
