@@ -56,15 +56,14 @@ export function Brands() {
       id="outcomes"
       label={t.brandsNav}
       media={<Media {...CLIPS.outcomes} scene="matrix" />}
-    >
-      <div className="stack stack--wide">
-        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.brandsH}</h2>
-        <p className="body rv" style={stagger(1)}>{t.brandsP}</p>
-
-        {/* الشريط الماشي. الطقم مكرّر أربع مرات لا مرتين: طقم واحد أضيق من
-            الشريحة على شاشة عريضة، فيظهر فراغ يقطع الحركة. أربعة أطقم تضمن
-            أن نصف الشريط (وهو مقدار الإزاحة) أعرض من أي شاشة، فلا فراغ ولا
-            قفزة. الثلاثة المكرّرة aria-hidden — الأسماء تُقرأ مرة واحدة. */}
+      /* الشريط خارج عمود المحتوى: داخله كان يقف عند 1180px بينما الشاشة
+         أعرض، فيبدأ ويذوب قبل حافّتها ويترك فراغاً على أحد الجانبين.
+         الشعارات شريط يعبر المشهد، فحدّه هو حدّ الشاشة لا حدّ النصّ. */
+      bleed={
+        /* الطقم مكرّر أربع مرات لا مرتين: طقم واحد أضيق من الشاشة العريضة،
+           فيظهر فراغ يقطع الحركة. أربعة أطقم تضمن أن نصف الشريط (وهو مقدار
+           الإزاحة) أعرض من أي شاشة، فلا فراغ ولا قفزة عند الدورة.
+           الثلاثة المكرّرة aria-hidden — الأسماء تُقرأ مرة واحدة. */
         <div className="wall rv" style={stagger(2)}>
           <ul className="wall__track">
             {[0, 1, 2, 3].flatMap((copy) =>
@@ -85,6 +84,11 @@ export function Brands() {
             )}
           </ul>
         </div>
+      }
+    >
+      <div className="stack stack--wide">
+        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.brandsH}</h2>
+        <p className="body rv" style={stagger(1)}>{t.brandsP}</p>
       </div>
     </Slide>
   );
