@@ -104,15 +104,50 @@ export function useDeckEngine(ids: string[]): DeckState {
 
 /* قفل التمرير — عدّاد مشترك حتى لا يفكّ إغلاقُ لوحةٍ قفلَ لوحةٍ أخرى ما زالت مفتوحة */
 let locks = 0;
+/* موضع التمرير لحظة أول قفل — يُستعاد عند آخر فتح */
+let lockedAt = 0;
+
+/* سفاري iOS يتجاهل ‎overflow:hidden‎ على html/body في التمرير باللمس: الصفحة
+   تظلّ تنزلق خلف اللوحة، وحين يفتح الكيبورد يزيح سفاري إطار التخطيط ليُظهر
+   حقل الكتابة فتنجرف اللوحة الثابتة معه. العلاج الوحيد الذي يصمد هناك هو
+   تثبيت body نفسه وإزاحته بمقدار التمرير، ثم إرجاعه عند الفتح.
+
+   ولا يُطبَّق إلا على iOS: تثبيت body تقنية ثقيلة تمسّ القائمة والنموذج
+   والشات معاً، ولا داعي لحملها على متصفّحات يكفيها ‎overflow:hidden‎.
+   ولا يوجد اختبار قدرة يكشف هذه العلّة — فالكشف بالمنصّة، وiPadOS يعرّف
+   نفسه «MacIntel» فيلزم فحص اللمس معه. */
+const isIOS = (): boolean => {
+  if (typeof navigator === "undefined") return false;
+  const p = navigator.platform || "";
+  return /iP(hone|ad|od)/.test(p) || (/Mac/.test(p) && navigator.maxTouchPoints > 1);
+};
 
 export function useScrollLock(locked: boolean): void {
   useEffect(() => {
     if (!locked) return;
+    const ios = isIOS();
+    if (locks === 0) {
+      lockedAt = window.scrollY;
+      if (ios) {
+        const b = document.body.style;
+        b.position = "fixed";
+        b.top = `-${lockedAt}px`;
+        b.insetInline = "0";
+        b.width = "100%";
+      }
+    }
     locks += 1;
     document.documentElement.classList.add("is-locked");
     return () => {
       locks = Math.max(0, locks - 1);
-      if (locks === 0) document.documentElement.classList.remove("is-locked");
+      if (locks > 0) return;
+      document.documentElement.classList.remove("is-locked");
+      if (!ios) return;
+      const b = document.body.style;
+      b.position = ""; b.top = ""; b.insetInline = ""; b.width = "";
+      /* ‎scroll-behavior:smooth‎ على html يحوّل الإرجاع إلى رحلة مرئية عبر
+         الصفحة كلها — الإرجاع يجب أن يكون فورياً وغير مرئي. */
+      window.scrollTo({ top: lockedAt, left: 0, behavior: "instant" as ScrollBehavior });
     };
   }, [locked]);
 }
