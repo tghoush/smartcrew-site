@@ -2,12 +2,18 @@
 
 import { useLang } from "@/lib/lang-context";
 import { stagger } from "@/lib/motion";
+import { BRANDS } from "@/lib/brands";
 import { pad } from "@/lib/sections";
 import { CLIPS, type Strings } from "@/lib/strings";
 import { Slide } from "../mc/Slide";
 import { Media } from "../mc/Media";
 
-/* كيف نعمل — أربع خطوات. هذه فعلاً تسلسل، فالترقيم هنا يحمل معنى. */
+/* «رحلتك معنا، بأربع محطات» — خطّ زمني أفقي، لا أربعة أعمدة نصّية.
+   أفقي لا عمودي: النصّ يجلس في الثلث الأدنى من الكادر، وهناك العرض متاح
+   والارتفاع ليس كذلك — والخطّ الأفقي يقرأ «تقدّم» بينما العمودي يقرأ «قائمة».
+   الخطّ يُرسم كحدّ علوي لكل محطة، فتتلاصق الأربعة في خيط واحد متصل، وعليه
+   نقطة عند كل محطة. الخيط المضيء يمتدّ عند ظهور الشريحة محطةً بعد محطة —
+   الحركة هي المعنى نفسه (رحلة تتقدّم)، لا زينة فوقه. */
 export function Process() {
   const { t } = useLang();
   const steps: Array<[keyof Strings, keyof Strings]> = [
@@ -18,77 +24,82 @@ export function Process() {
   ];
 
   return (
-    <Slide id="process" label={t.stepsKicker} media={<Media {...CLIPS.process} scene="shaft" />}>
+    <Slide id="process" label={t.stepsNav} media={<Media {...CLIPS.process} scene="shaft" />}>
       <div className="stack stack--wide">
         <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.stepsH}</h2>
-        <ul className="steps">
+        <ol className="tline">
           {steps.map(([title, body], i) => (
-            <li className="step rv" key={title} style={stagger(i + 1)}>
-              <div className="step__n lat">{pad(i + 1)}</div>
-              <h3 className="h3">{t[title] as string}</h3>
-              <p>{t[body] as string}</p>
+            <li className="tline__stop" key={title} style={stagger(i + 1)}>
+              <span className="tline__n lat rv">{pad(i + 1)}</span>
+              <span className="tline__rule" aria-hidden="true" />
+              <span className="tline__text rv">
+                <h3 className="h3">{t[title] as string}</h3>
+                <p>{t[body] as string}</p>
+              </span>
             </li>
           ))}
-        </ul>
+        </ol>
       </div>
     </Slide>
   );
 }
 
-/* النتائج — أربع نتائج، ليست تسلسلاً، فبلا ترقيم */
-export function Outcomes() {
-  const { t } = useLang();
-  const items: Array<[keyof Strings, keyof Strings]> = [
-    ["ben1t", "ben1p"],
-    ["ben2t", "ben2p"],
-    ["ben3t", "ben3p"],
-    ["ben4t", "ben4p"],
-  ];
+/* شريحة العلامات التجارية — حلّت محلّ شريحة «النتائج» (قرار المالك 2026-08-10).
+   الشعارات أحادية بيضاء بلون نصّ الموقع نفسه: ألوانها الأصلية تسقط على الأسود
+   (ريستارت أسود على أسود = لا شيء)، والنسخة الأحادية هي ما تضعه أدلّة الهوية
+   للخلفيات الداكنة أصلاً. تفاصيل التحويل في scripts/brand-logos.mjs. */
+export function Brands() {
+  const { t, lang } = useLang();
 
   return (
     <Slide
       id="outcomes"
-      label={t.navResults}
+      label={t.brandsNav}
       media={<Media {...CLIPS.outcomes} scene="matrix" />}
     >
       <div className="stack stack--wide">
-        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.benH}</h2>
-        <ul className="grid4">
-          {items.map(([title, body], i) => (
-            <li key={title} className="rv" style={stagger(i + 1)}>
-              <h3 className="h3">{t[title] as string}</h3>
-              <p>{t[body] as string}</p>
-            </li>
-          ))}
-        </ul>
+        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.brandsH}</h2>
+        <p className="body rv" style={stagger(1)}>{t.brandsP}</p>
+
+        {/* الشريط الماشي. الطقم مكرّر أربع مرات لا مرتين: طقم واحد أضيق من
+            الشريحة على شاشة عريضة، فيظهر فراغ يقطع الحركة. أربعة أطقم تضمن
+            أن نصف الشريط (وهو مقدار الإزاحة) أعرض من أي شاشة، فلا فراغ ولا
+            قفزة. الثلاثة المكرّرة aria-hidden — الأسماء تُقرأ مرة واحدة. */}
+        <div className="wall rv" style={stagger(2)}>
+          <ul className="wall__track">
+            {[0, 1, 2, 3].flatMap((copy) =>
+              BRANDS.map((b) => (
+                <li key={`${copy}-${b.file}`} aria-hidden={copy > 0 || undefined}>
+                  {/* عنصر img عادي لا next/image: الشعارات PNG شفافة بأحجام
+                      ثابتة صغيرة، وتحسين الصور يعيد ترميزها بلا فائدة هنا */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/brands/${b.file}.png`}
+                    alt={copy === 0 ? (lang === "ar" ? b.ar : b.en) : ""}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ "--s": b.scale } as React.CSSProperties}
+                  />
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
       </div>
     </Slide>
   );
 }
 
-/* الإثبات — أربعة أرقام تتكلّم عن نفسها */
+/* المقرّ — عنوان واحد وسطر واحد. الأرقام الأربعة (7+ · GDPR · ×2 · 24/7)
+   أُزيلت بطلب المالك؛ نصوصها باقية في strings.ts بلا استعمال. */
 export function Proof() {
   const { t } = useLang();
-  const figures: Array<[string, keyof Strings]> = [
-    ["7+", "proof1"],
-    ["GDPR", "proof2"],
-    ["×2", "proof3"],
-    ["24/7", "proof4"],
-  ];
 
   return (
-    <Slide id="proof" label={t.proofAria} media={<Media {...CLIPS.proof} scene="north" />}>
+    <Slide id="proof" label={t.proofNav} media={<Media {...CLIPS.proof} scene="north" />}>
       <div className="stack stack--wide">
-        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.clientsLabel}</h2>
-        <ul className="grid4">
-          {figures.map(([fig, body], i) => (
-            <li key={fig} className="rv" style={stagger(i + 1)}>
-              {/* الأرقام والرموز لاتينية دائماً، في اللغتين */}
-              <b className="proof__fig lat">{fig}</b>
-              <p>{t[body] as string}</p>
-            </li>
-          ))}
-        </ul>
+        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.proofH}</h2>
+        <p className="dek rv" style={stagger(1)}>{t.proofP}</p>
       </div>
     </Slide>
   );

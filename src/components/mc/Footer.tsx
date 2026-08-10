@@ -1,11 +1,16 @@
 "use client";
 
 import { useLang } from "@/lib/lang-context";
-import { SECTIONS } from "@/lib/sections";
 import { WHATSAPP } from "@/lib/strings";
-import { ChevronMark, WhatsAppMark } from "./Marks";
+import { ChatMark, ChevronMark, WhatsAppMark } from "./Marks";
 
-export function Footer({ onCta }: { onCta: () => void }) {
+/* التذييل — صار مرسى كل ما نزل عن الشرائح:
+   · قنوات التواصل الثانوية (المساعد + واتساب) بعد رفعها عن شريحة التواصل.
+   · العنوان الألماني الكامل كما تكتبه الشركات هناك — عنوان حقيقي معلن
+     يقول «شركة قائمة في مكان معروف» أكثر مما يقوله أي سطر تسويقي.
+   قائمة روابط الأقسام وسطر «مقرّنا فولفسبورغ…» موقوفتان مؤقتاً بطلب المالك
+   (2026-08-10) — الكود محفوظ أدناه بلا حذف، ويعود بإزالة التعليق. */
+export function Footer({ onCta, onChat }: { onCta: () => void; onChat: () => void }) {
   const { t, lang } = useLang();
 
   return (
@@ -22,6 +27,10 @@ export function Footer({ onCta }: { onCta: () => void }) {
           <p className="body">{t.footTag}</p>
           <div className="contact__actions">
             <button type="button" className="btn" onClick={onCta}>{t.navCta}</button>
+            <button type="button" className="btn btn--quiet" onClick={onChat}>
+              <ChatMark size={13} />
+              <span>{t.mc.hermesCta}</span>
+            </button>
             {WHATSAPP && (
               <a
                 className="btn btn--quiet"
@@ -36,14 +45,22 @@ export function Footer({ onCta }: { onCta: () => void }) {
           </div>
         </div>
 
-        <nav className="foot__links" aria-label={t.mc.deckAria}>
-          {SECTIONS.slice(1).map((s) => (
-            <a key={s.id} href={`#${s.id}`}>{s.label(t)}</a>
-          ))}
-        </nav>
+        {/* العنوان لاتيني في اللغتين — اسم شارع ألماني لا يُترجم ولا يُقلب */}
+        <address className="foot__addr">
+          <span className="label">{t.addrLabel}</span>
+          <span className="lat">{t.addr1}</span>
+          <span className="lat">{t.addr2}</span>
+        </address>
       </div>
 
+      {/* park — قائمة أقسام الصفحة، موقوفة بطلب المالك 2026-08-10
+      <nav className="foot__links" aria-label={t.mc.deckAria}>
+        {SECTIONS.slice(1).map((s) => (
+          <a key={s.id} href={`#${s.id}`}>{s.label(t)}</a>
+        ))}
+      </nav>
       <div className="foot__bottom">{t.clientsLabel}</div>
+      */}
     </footer>
   );
 }

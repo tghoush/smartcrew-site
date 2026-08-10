@@ -1,0 +1,56 @@
+[
+  {
+    "name": "aruva",
+    "w": 2465,
+    "h": 660,
+    "ink": 367873,
+    "ratio": 3.735,
+    "cover": 0.2261,
+    "scale": 0.75
+  },
+  {
+    "name": "elixir",
+    "w": 2098,
+    "h": 1157,
+    "ink": 472699,
+    "ratio": 1.813,
+    "cover": 0.1947,
+    "scale": 0.904
+  },
+  {
+    "name": "mumkin",
+    "w": 515,
+    "h": 263,
+    "ink": 27692,
+    "ratio": 1.958,
+    "cover": 0.2045,
+    "scale": 0.849
+  },
+  {
+    "name": "regal-honey",
+    "w": 2488,
+    "h": 1646,
+    "ink": 757970,
+    "ratio": 1.512,
+    "cover": 0.1851,
+    "scale": 1.015
+  },
+  {
+    "name": "regal-beauty",
+    "w": 233,
+    "h": 317,
+    "ink": 13146,
+    "ratio": 0.735,
+    "cover": 0.178,
+    "scale": 1.25
+  },
+  {
+    "name": "restart",
+    "w": 489,
+    "h": 1004,
+    "ink": 214568,
+    "ratio": 0.487,
+    "cover": 0.437,
+    "scale": 1.164
+  }
+]

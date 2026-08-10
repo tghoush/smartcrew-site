@@ -55,28 +55,27 @@ function Calc() {
   );
 }
 
-/* المشكلة — الشريحة الوحيدة التي تحمل صورة بشرية، مُدرَّجة حتى القاع */
+/* «قبل سمارت كرو» — سرد لا قائمة (قرار المالك 2026-08-10): العنوان، سطر
+   الحالة تحته، ثم فقرة، ثم أسئلة الفريق في سطر واحد خافت. الأسئلة الأربع
+   المرصوفة في عمودين (prob1..prob4) صارت جملة واحدة تُقرأ كما تُقال —
+   نصوصها ما زالت في strings.ts بلا استعمال. */
 export function Problem() {
   const { t } = useLang();
-  const pains = [t.prob1, t.prob2, t.prob3, t.prob4];
 
   return (
     <Slide
       id="problem"
-      label={t.probKicker}
+      label={t.probH}
       media={<Media {...CLIPS.problem} scene="vault" />}
     >
       <div className="prob__grid">
         <div className="stack">
           <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.probH}</h2>
-          <p className="body rv" style={stagger(1)}>{t.probP}</p>
-          <ul className="cols cols--2">
-            {pains.map((p, i) => (
-              <li key={p} className="rv" style={stagger(i + 2)}>{p}</li>
-            ))}
-          </ul>
+          <p className="dek rv" style={stagger(1)}>{t.probSub}</p>
+          <p className="body rv" style={stagger(2)}>{t.probP}</p>
+          <p className="aside rv" style={stagger(3)}>{t.probQ}</p>
         </div>
-        <div className="rv" style={stagger(3)}>
+        <div className="rv" style={stagger(4)}>
           <Calc />
         </div>
       </div>
@@ -84,22 +83,18 @@ export function Problem() {
   );
 }
 
-/* بنك المعرفة — قسم الشرح، محاطٌ بميديا فوقه وتحته (المشكلة قبله، كيف نعمل بعده) */
+/* «بعد سمارت كرو» — توأم شريحة «قبل» بالبنية نفسها بالضبط، فالانتقال بينهما
+   يُقرأ كمقارنة لا كقسمين مختلفين. القائمة (kbItems) صارت سطراً سردياً. */
 export function Knowledge() {
   const { t } = useLang();
 
   return (
-    <Slide id="knowledge" label={t.s2k} media={<Media {...CLIPS.knowledge} scene="vault" />}>
-      <div className="split">
-        <div className="stack">
-          <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.s2h}</h2>
-          <p className="body rv" style={stagger(1)}>{t.s2p}</p>
-        </div>
-        <ul className="cols cols--2">
-          {t.mc.kbItems.map((item, i) => (
-            <li key={item} className="rv" style={stagger(i + 2)}>{item}</li>
-          ))}
-        </ul>
+    <Slide id="knowledge" label={t.s2h} media={<Media {...CLIPS.knowledge} scene="vault" />}>
+      <div className="stack">
+        <h2 className="dsp h2 rv rv-wipe" style={stagger(0)}>{t.s2h}</h2>
+        <p className="dek rv" style={stagger(1)}>{t.s2sub}</p>
+        <p className="body rv" style={stagger(2)}>{t.s2p}</p>
+        <p className="aside rv" style={stagger(3)}>{t.s2q}</p>
       </div>
     </Slide>
   );

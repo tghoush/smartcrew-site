@@ -197,9 +197,46 @@ input,textarea,select{font:inherit;color:inherit}
   text-transform:var(--dsp-case);
 }
 
+/* عنوان طويل يحتاج لجماً — «اسأل نفسك: ما لو تمت أتمتة نصف أعمال شركتك؟»
+   بلا حدّ يمتدّ سطراً واحداً عبر الشاشة العريضة، وهو أطول من أن يُقرأ هكذا.
+   لا يوضع على .h2 كلها: شريحة «نضاعف إنتاج فريقك» سطراها مكتوبان بيدنا،
+   وأي حدّ يكسرهما إلى أربعة. */
+.h2--cap{max-width:24ch}
+
+/* الترتيب الطبقي داخل الشريحة الواحدة — ثلاث درجات، تنازلها بالحجم واللون
+   لا بالشفافية: عنوان عريض · سطر تحته (dek) · سرد (body) · همس (aside).
+   السطر الثاني أبيض كامل بوزن أخفّ — الشفافية على النصّ الكبير تقرأ باهتة
+   لا هادئة، وهذا بالضبط ما رُفض في سطر الهيرو الثاني. */
+.dek{
+  font-family:var(--f-display);
+  font-weight:500;
+  font-size:calc(clamp(19px, .9vw + 14px, 27px) * var(--dsp-scale));
+  line-height:calc(var(--dsp-lh) + .24);
+  letter-spacing:var(--dsp-track);
+  color:var(--white);
+  max-width:32ch;
+  text-wrap:balance;
+}
+
 /* narrative body — the page carries plenty of text, so it reads plainly */
 .lead{font-size:var(--t-lead);line-height:1.7;color:var(--dim);max-width:var(--maxread)}
 .body{font-size:var(--t-body);line-height:1.72;color:var(--dim);max-width:var(--maxread)}
+/* السطر الأخير في السرد — أسئلة الفريق، أو ما يحويه بنك المعرفة. أخفت درجة
+   من body لأنه صدى لما قبله لا معلومة جديدة. */
+.aside{font-size:var(--t-body);line-height:1.75;color:var(--faint);max-width:var(--maxread)}
+
+/* السطر التعريفي فوق عناوين المجالات — «وكلاء سمارت كرو».
+   عاد بطلب المالك (2026-08-10) بعد أن أُزيلت كل الـkickers: هنا وحده يحمل
+   معنى لا يكرّره العنوان — أنه اسم عائلة، والعنوان تحته اسم فردٍ منها. */
+.eyebrow{
+  font-family:var(--f-ui);
+  font-size:var(--t-label);
+  font-weight:500;
+  letter-spacing:var(--ui-track);
+  text-transform:var(--ui-case);
+  color:var(--faint);
+  line-height:1.5;
+}
 
 /* the one small-label style left: nav, buttons, footer links */
 .label{
@@ -441,6 +478,8 @@ input,textarea,select{font:inherit;color:inherit}
 /* the vertical rhythm inside a slide — set once, not per section */
 .stack{display:grid;gap:clamp(16px,2.6vh,28px);justify-items:start}
 .stack--wide{gap:clamp(20px,3.4vh,40px)}
+/* سطر تعريفي وعنوانه: وحدة واحدة، فالمسافة بينهما أضيق من مسافة السطر */
+.stack--tight{gap:clamp(6px,1vh,12px)}
 
 /* ------------------------------------------------------------- 8. THE NAV */
 
@@ -602,7 +641,6 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* ---------------------------------------------------------- 10. THE HERO */
 
-.hero__h1 .l2{color:var(--dim)}
 /* three short claims on one quiet line — content, not ornament */
 .hero__caps{
   display:flex;flex-wrap:wrap;gap:6px 14px;
@@ -641,6 +679,30 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* an inline run of short phrases, separated by air */
 .run{display:flex;flex-wrap:wrap;gap:8px clamp(18px,2.6vw,38px);color:var(--dim);font-size:var(--t-body)}
+
+/* بنود المجالات في صناديق صغيرة (طلب المالك 2026-08-10). الحدّ هو نفسه حدّ
+   الزرّ — خطّ شعرة بلا امتلاء ولا ظلّ ولا لمعة — فلا تدخل لغة بصرية جديدة
+   على الصفحة، والصندوق يعطي البند حدّاً يفصله عن الفيديو خلفه بدل أن يسبح
+   فوقه. الفِلّ الأسود الخفيف وظيفته القراءة لا الزينة. */
+.chips{
+  display:flex;flex-wrap:wrap;
+  gap:clamp(7px,.8vw,11px);
+  width:100%;max-width:min(100%, 900px);
+}
+.chips li{
+  padding:9px 15px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:rgba(0,0,0,.42);
+  font-size:var(--t-micro);
+  line-height:1.5;
+  color:var(--dim);
+  transition:border-color .28s var(--ease), color .28s var(--ease);
+}
+.chips li:hover{border-color:rgba(240,240,250,.42);color:var(--white)}
+/* «عمليات مخصصة» آخر بند دائماً — الحدّ المتقطّع يقول إن القائمة تكمل،
+   وهو المعنى الذي طُلب منها. عنصر واحد يحمل معنى، لا زخرفة. */
+.chips li:last-child{border-style:dashed}
 
 /* -------------------------------------------------- 12. THE PROBLEM SLIDE */
 
@@ -719,6 +781,61 @@ input,textarea,select{font:inherit;color:inherit}
 /* ------------------------------------------------------- 14. THE PROCESS
    Four steps really are a sequence, so these numbers carry meaning.        */
 
+/* ---- الخطّ الزمني: «رحلتك معنا، بأربع محطات» (طلب المالك 2026-08-10) ----
+   خيط واحد بسمك بكسل يعبر الشريحة، عليه أربع نقاط. يُبنى كحدّ لكل محطة لا
+   كخطّ مرسوم فوقها، فيبقى متّصلاً مهما تغيّر عدد الأعمدة أو عرض الشاشة —
+   وعلى الهاتف حين تنزل المحطات تحت بعضها يصير الخيط فاصلاً بينها بلا أي
+   كود إضافي. النقطة عند بداية كل محطة، وهي في RTL على اليمين تلقائياً
+   لأن inset-inline-start يتبع الاتجاه.                                    */
+.tline{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  width:100%;
+}
+@media (max-width:899px){.tline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:clamp(20px,3vh,30px)}}
+@media (max-width:520px){.tline{grid-template-columns:1fr}}
+
+.tline__stop{display:grid;padding-inline-end:clamp(14px,2vw,34px)}
+.tline__n{
+  font-family:var(--f-latin);
+  font-size:var(--t-micro);
+  font-weight:500;
+  letter-spacing:.22em;
+  color:var(--faint);
+  margin-bottom:clamp(9px,1.4vh,13px);
+}
+.tline__rule{
+  position:relative;display:block;
+  height:1px;background:var(--line);
+  margin-bottom:clamp(14px,2.2vh,22px);
+}
+/* رأس المحطة */
+.tline__rule::before{
+  content:'';position:absolute;z-index:1;
+  top:-2.5px;inset-inline-start:0;
+  width:6px;height:6px;border-radius:50%;
+  background:var(--white);
+}
+/* الخيط المضيء يزحف من محطة إلى محطة مع ظهور الشريحة.
+   ظاهر بالكامل افتراضياً — يختفي فقط حين يتولّى المحرّك (deck-live). */
+.tline__rule::after{
+  content:'';position:absolute;
+  inset-block:0;inset-inline-start:0;inset-inline-end:0;
+  background:var(--white);
+  transition:inset-inline-end 1s var(--ease-out);
+}
+html.deck-live .tline__rule::after{inset-inline-end:100%}
+html.deck-live [data-in="true"] .tline__rule::after{
+  inset-inline-end:0;
+  transition-delay:calc(var(--i,0) * 170ms);
+}
+.tline__text h3{margin-bottom:8px;color:var(--white)}
+.tline__text p{font-size:var(--t-micro);color:var(--dim);line-height:1.68;max-width:30ch}
+
+@media (prefers-reduced-motion: reduce){
+  html.deck-live .tline__rule::after{inset-inline-end:0}
+}
+
 .steps{
   display:grid;
   grid-template-columns:repeat(4, minmax(0,1fr));
@@ -752,6 +869,56 @@ input,textarea,select{font:inherit;color:inherit}
 
 .grid4 h3{margin-bottom:8px}
 .grid4 p{font-size:var(--t-micro);color:var(--dim);line-height:1.68}
+
+/* ---- صفّ شعارات العملاء ----------------------------------------------
+   ارتفاع واحد مضروبٌ في معامل كل شعار: الارتفاع الموحّد وحده يجعل شعاراً
+   عريضاً من كلمة واحدة (أروفا) يبتلع الصفّ وشعاراً طولياً (ريستارت) يتوارى.
+   والحدّ الأقصى للعرض يمنع الشعار العريض من دفع البقية إلى سطر جديد. */
+.wall{
+  position:relative;width:100%;overflow:hidden;
+  /* الاتجاه لاتيني على الحاوية نفسها لا على الشريط وحده. في حاوية RTL يُرسى
+     الطفل الأعرض منها على حافتها اليمنى ويفيض يساراً، فتكون النافذة المرئية
+     عند آخر الشريط؛ وحين يتحرّك يساراً يخرج من الشاشة ويترك الشريط فارغاً —
+     وهذا ما حدث فعلاً قبل هذا السطر. باللاتيني يُرسى على اليسار ويفيض يميناً،
+     فالحركة يساراً تسحب المزيد من المحتوى إلى داخل النافذة بلا نهاية. */
+  direction:ltr;
+  /* الطرفان يذوبان فلا يقفز الشعار ظهوراً واختفاءً عند الحافة */
+  --edge:linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-image:var(--edge);
+  mask-image:var(--edge);
+}
+.wall__track{
+  display:flex;align-items:center;width:max-content;
+  /* تمشي يساراً، أي تدخل من اليمين — اتجاه القراءة العربية */
+  animation:wall-run 30s linear infinite;
+  /* لا تدور إلا والشريحة في الشاشة */
+  animation-play-state:paused;
+}
+[data-in="true"] .wall__track{animation-play-state:running}
+[data-in="true"] .wall:hover .wall__track{animation-play-state:paused}
+
+/* التباعد داخل البند نفسه لا بـgap: الـgap يضع مسافة بين البنود فقط، فيصير
+   عرض الشريط = 4 أطقم + (عدد الفواصل) — ونصفه لا يساوي طقمين بالضبط،
+   فتظهر قفزة عند كل دورة. الحشوة تجعل كل بند يحمل مسافته، فالنصف نصف تماماً. */
+.wall__track li{flex:none;padding-inline:clamp(14px,1.9vw,32px)}
+
+@keyframes wall-run{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+@media (prefers-reduced-motion: reduce){
+  .wall__track{animation:none}
+}
+
+.wall img{
+  height:calc(clamp(38px, 2.6vw + 22px, 62px) * var(--s, 1));
+  width:auto;max-width:none;
+  object-fit:contain;
+  /* أخفت قليلاً فتجلس داخل المشهد بدل أن تطفو فوقه — والتحويم يعيدها كاملة */
+  opacity:.86;
+  transition:opacity .3s var(--ease);
+}
+.wall:hover img{opacity:1}
 
 .proof__fig{
   display:block;
@@ -795,6 +962,14 @@ input,textarea,select{font:inherit;color:inherit}
   color:var(--faint);transition:color .25s var(--ease);
 }
 .foot__links a:hover{color:var(--white)}
+/* العنوان الألماني — <address> يميل بالخط افتراضياً، والعربية لا تميل */
+.foot__addr{
+  display:grid;gap:5px;
+  font-style:normal;
+  font-size:var(--t-micro);color:var(--faint);
+}
+.foot__addr .label{color:var(--dim);margin-bottom:5px}
+.foot__addr .lat{display:block;line-height:1.7}
 .foot__bottom{
   margin-top:clamp(26px,4vh,48px);
   font-size:var(--t-micro);color:var(--faint);
@@ -957,6 +1132,54 @@ input,textarea,select{font:inherit;color:inherit}
 .hermes-launch:hover{color:var(--white);border-color:rgba(240,240,250,.5)}
 @media (max-width:899px){.hermes-launch{padding:8px 12px}}
 
+/* الروبوت المتحرّك داخل الزرّ.
+
+   ‏grayscale يحوّله إلى رمادي الموقع: الأزرق كان سيصير أول لون تمييز على
+   موقع أحادي بالكامل، والانتباه هنا مصدره الحركة لا اللون — والحركة موجودة
+   في الملف نفسه. ‏brightness يعيد له السطوع الذي يبتلعه التحويل الرمادي.
+
+   ولإرجاع ألوانه الأصلية: احذف سطر filter وحده. لا شيء غيره يلزم. */
+.hermes-launch__bot{
+  width:20px;height:20px;flex:none;
+  filter:grayscale(1) brightness(1.55) contrast(1.1);
+  opacity:.9;
+  transition:filter .3s var(--ease), opacity .3s var(--ease);
+}
+.hermes-launch:hover .hermes-launch__bot{opacity:1}
+@media (max-width:899px){.hermes-launch__bot{width:18px;height:18px}}
+
+/* ---- لفت الانتباه إلى زرّ المساعد -------------------------------------
+   الزرّ تابع بصرياً عمداً (قاعدة النداء الواحد)، فيمرّ عليه الزائر بلا أن
+   يراه. الحلّ ليس تكبيره — بل حركة متقطّعة: الساكن يُهمَل والمتحرّك يُلتقط.
+   نبضة كل ثماني ثوانٍ ثم سكون، لا وميض مستمرّ يتحوّل بعد ثانيتين إلى ضجيج
+   يتعلّم الزائر تجاهله. تتوقّف عند التحويم: انتبه الزائر فانتهت مهمّتها. */
+.hermes-launch::before{
+  content:'';position:absolute;inset:-1px;
+  border:1px solid rgba(240,240,250,.5);
+  border-radius:inherit;
+  opacity:0;pointer-events:none;
+  animation:launch-ping 8s var(--ease-out) 3.5s infinite;
+}
+@keyframes launch-ping{
+  0%{transform:scale(1);opacity:.5}
+  12%{transform:scale(1.22);opacity:0}
+  100%{transform:scale(1.22);opacity:0}
+}
+/* الإيماءة: قفزتان صغيرتان — الثانية أخفّ، كأنها ارتداد */
+.hermes-launch{animation:launch-nudge 8s var(--ease) 3.5s infinite}
+@keyframes launch-nudge{
+  0%{transform:translateY(0)}
+  3%{transform:translateY(-4px)}
+  7%{transform:translateY(0)}
+  10%{transform:translateY(-2px)}
+  13%,100%{transform:translateY(0)}
+}
+.hermes-launch:hover,
+.hermes-launch:hover::before{animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){
+  .hermes-launch,.hermes-launch::before{animation:none}
+}
+
 .hermes{
   position:fixed;z-index:110;
   top:var(--hermes-vv-top,0);bottom:auto;inset-inline-end:0;
@@ -1040,7 +1263,24 @@ html.deck-live [data-in="true"] .rv{
   opacity:1;transform:none;
   transition-delay:calc(var(--i,0) * 78ms);
 }
-.rv-wipe{transition:clip-path 1.05s var(--ease-out)}
+/* المسح النازل. وحدة القصّ هي صندوق العنصر، و`inset(0)` يبقى مطبَّقاً بعد
+   انتهاء الحركة لا يزول — فأي حبر يتجاوز الصندوق يُقصّ إلى الأبد.
+
+   وحبر العربية يتجاوزه دائماً: قِسنا «العربي» بوزن 700 حجم 43px فنزل حبرها
+   ‎22px‎ تحت خطّ الأساس، بينما صندوق السطر (‎line-height:1.28‎) لا يترك تحته
+   إلا ‎11.5px‎ — فتُقصّ ‎10.5px‎، وهي بالضبط موضع نقطتَي الياء. النتيجة أن
+   «البشري» تُقرأ «البشرى» و«الاصطناعي» تُقرأ «الاصطناعى»: حرفان مختلفان،
+   لا شكلان لحرف واحد. خطأ إملائي أنتجه CSS لا الكاتب.
+
+   العلاج: نوسّع صندوق العنصر إلى الأسفل بحشوة، ونلغي أثرها في التخطيط
+   بهامش سالب مساوٍ. الصندوق يكبر فيتّسع القصّ للنوازل، والصفحة لا تتحرّك
+   بكسلاً واحداً. ‎.34em‎ تغطّي ‎.244em‎ المقيسة بهامش أمان للأوزان الأخرى.
+   لا تُحذف هذه القاعدة ولو بدت زائدة — الضرر لا يظهر إلا على حرف بعينه. */
+.rv-wipe{
+  transition:clip-path 1.05s var(--ease-out);
+  padding-bottom:.34em;
+  margin-bottom:-.34em;
+}
 html.deck-live .rv-wipe{clip-path:inset(0 0 100% 0)}
 html.deck-live [data-in="true"] .rv-wipe{
   clip-path:inset(0 0 0 0);

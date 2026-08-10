@@ -12,14 +12,17 @@ export interface SectionDef {
    يقرأ قائمة خدمات قبل أن يعرف لماذا يحتاجها. */
 export const SECTIONS: SectionDef[] = [
   { id: "home",      label: (t) => t.mc.home },
-  { id: "problem",   label: (t) => t.probKicker },
-  { id: "knowledge", label: (t) => t.s2k },
+  { id: "how",       label: (t) => t.howNav },
+  /* أسماء القائمة = عناوين الشرائح نفسها بعد إعادة الصياغة (2026-08-10):
+     «قبل سمارت كرو» و«بعد سمارت كرو» شريحتان متقابلتان، فالقائمة تعكس ذلك. */
+  { id: "problem",   label: (t) => t.probH },
+  { id: "knowledge", label: (t) => t.s2h },
   { id: "area-01",   label: (t) => t.stream1 },
   { id: "area-02",   label: (t) => t.stream2 },
   { id: "area-03",   label: (t) => t.stream3 },
-  { id: "process",   label: (t) => t.stepsKicker },
-  { id: "outcomes",  label: (t) => t.navResults },
-  { id: "proof",     label: (t) => t.mc.proof },
+  { id: "process",   label: (t) => t.stepsNav },
+  { id: "outcomes",  label: (t) => t.brandsNav },
+  { id: "proof",     label: (t) => t.proofNav },
   { id: "contact",   label: (t) => t.mc.contact },
 ];
 

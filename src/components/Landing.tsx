@@ -9,9 +9,10 @@ import { Menu } from "./mc/Menu";
 import { Footer } from "./mc/Footer";
 import { HermesLaunch, HermesPanel } from "./mc/Hermes";
 import { Hero } from "./slides/Hero";
+import { How } from "./slides/How";
 import { Areas } from "./slides/Areas";
 import { Problem, Knowledge } from "./slides/Story";
-import { Process, Outcomes, Proof } from "./slides/Method";
+import { Process, Brands, Proof } from "./slides/Method";
 import { Contact } from "./slides/Contact";
 import { LeadForm } from "./LeadForm";
 
@@ -49,16 +50,17 @@ function Deck() {
         {/* الترتيب هنا هو ترتيب الصفحة الفعلي، و SECTIONS هو ترتيب التنقّل —
             لا بدّ أن يتطابقا. المشكلة ثم الحل أولاً، وبعدهما نعدّد ما نعمله. */}
         <Hero onCta={openForm} />
+        <How />
         <Problem />
         <Knowledge />
         <Areas />
         <Process />
-        <Outcomes />
+        <Brands />
         <Proof />
-        <Contact onCta={openForm} onChat={() => setChatOpen(true)} />
+        <Contact onCta={openForm} />
       </main>
 
-      <Footer onCta={openForm} />
+      <Footer onCta={openForm} onChat={() => setChatOpen(true)} />
 
       <HermesLaunch onOpen={() => setChatOpen(true)} hidden={formOpen || menuOpen || chatOpen} />
       <HermesPanel open={chatOpen} onClose={() => setChatOpen(false)} onCta={openForm} />

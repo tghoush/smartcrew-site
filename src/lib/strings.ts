@@ -31,6 +31,9 @@ export interface Strings {
   navAria: string; navLinksAria: string;
   navWork: string; navProcess: string; navResults: string; navCta: string;
   langAria: string;
+  /* الشريحة الثانية: سطران عريضان بدل «كيف نعمل؟» (قرار المالك 2026-08-10).
+     howH باقٍ عنواناً داخلياً فقط، وhowNav هو اسمها في القائمة. */
+  howH: string; howA: string; howB: string; howNav: string;
   heroKicker: string; h1a: string; h1b: string; sub: string;
   heroCap1: string; heroCap2: string; heroCap3: string;
   heroTag: string; heroAlt: string; problemAlt: string;
@@ -38,18 +41,26 @@ export interface Strings {
   opsUnit: string; opsLoad: string;
   calcQ: string; calcAria: string; calcHUnit: string; calcOutPrefix: string; calcOutSuffix: string;
   cta: string; micro: string; trust: string;
-  probKicker: string; probH: string; probP: string;
+  /* «قبل / بعد سمارت كرو» — شريحتان متقابلتان بالبنية نفسها:
+     عنوان عريض · سطر تحته · سرد · سطر خافت. لا قوائم (قرار المالك 2026-08-10). */
+  probKicker: string; probH: string; probSub: string; probP: string; probQ: string;
   prob1: string; prob2: string; prob3: string; prob4: string;
-  stepsKicker: string; stepsH: string;
+  stepsKicker: string; stepsNav: string; stepsH: string;
   step1t: string; step1p: string; step2t: string; step2p: string; step3t: string; step3p: string; step4t: string; step4p: string;
   benKicker: string; benH: string;
   ben1t: string; ben1p: string; ben2t: string; ben2p: string; ben3t: string; ben3p: string; ben4t: string; ben4p: string;
+  /* شريحة النتائج صارت شريحة العلامات التجارية (قرار المالك 2026-08-10).
+     نصوص ben* باقية بلا استعمال — لم تُحذف. الشعارات تصل لاحقاً من المالك. */
+  brandsH: string; brandsP: string; brandsNav: string; brandsSoon: string;
   offerKicker: string; offerH: string; offerP: string;
   offer1: string; offer2: string; offer3: string;
+  areaEyebrow: string;
   stream1: string; stream2: string; stream3: string;
   belt1: string[]; belt2: string[]; belt3: string[];
-  s2k: string; s2h: string; s2p: string;
-  clientsLabel: string; proofAria: string;
+  s2k: string; s2h: string; s2sub: string; s2p: string; s2q: string;
+  clientsLabel: string; proofH: string; proofP: string; proofNav: string; proofAria: string;
+  /* عنوان الشركة كما يُكتب في ألمانيا — لاتيني دائماً، معزول عن اتجاه RTL */
+  addrLabel: string; addr1: string; addr2: string;
   proof1: string; proof2: string; proof3: string; proof4: string;
   footTag: string; toggle: string;
   ok: string; enterHint: string;
@@ -104,9 +115,13 @@ export const STRINGS: Record<Lang, Strings> = {
     navResults: "النتائج",
     navCta: "ابدأ الآن",
     langAria: "Switch to English",
+    howH: "كيف نعمل؟",
+    howA: "نضاعف إنتاج وفاعلية فريقك",
+    howB: "بوكلاء مصمَّمين خصيصاً لشركتك",
+    howNav: "الوكلاء",
     heroKicker: "سمارت كرو · أنظمة ووكلاء ذكاء اصطناعي لشركتك",
-    h1a: "فريقك يقود.",
-    h1b: "والذكاء الاصطناعي ينفّذ بلا توقّف.",
+    h1a: "فريقك البشري يقود.",
+    h1b: "والذكاء الاصطناعي ينفّذ.",
     sub: "كل مهمة في شركتك تبدأ من الصفر، لأن خبرتها مبعثرة بين الموظفين والملفات. نجمعها في مكان واحد، ونبني فوقها أنظمة ووكلاء ينفّذون المتكرّر — وأنت تعتمد.",
     heroCap1: "يبني بنك معرفتك",
     heroCap2: "يشغّل عملياتك",
@@ -121,47 +136,66 @@ export const STRINGS: Record<Lang, Strings> = {
     opsTabsAria: "اختر مجال العمل",
     opsUnit: "مهمة في المجال",
     opsLoad: "جاهزية المجال",
-    calcQ: "كم ساعة يصرف فريقك يومياً على المهام المتكررة؟",
+    calcQ: "كم ساعة يومياً يقضي فريقك على المهام المتكررة؟",
     calcAria: "ساعات المهام المتكررة يومياً",
     calcHUnit: "ساعة/يوم",
-    calcOutPrefix: "أي ما يعادل ",
-    calcOutSuffix: " ساعة عمل كل سنة تذهب للروتين.",
-    cta: "احجز مكالمة استكشافية مجانية",
+    calcOutPrefix: "أي ",
+    calcOutSuffix: " ساعة كل سنة في الروتين.",
+    cta: "ابدأ الآن",
     micro: "30 دقيقة · مجانية بالكامل · بدون أي التزام",
     trust: "مقرّنا فولفسبورغ، ألمانيا · مكرّسون لأعمال الخليج والشرق الأوسط",
     probKicker: "المشكلة",
-    probH: "كل مهمة تبدأ من الصفر.",
-    probP: "انتبه متى تُنجز شركتك مهمة متكرّرة: عرض عمل، إعلان، تقرير، ردّ على عميل. المعرفة موجودة، لكنها مبعثرة بين الموظفين والملفات والمحادثات — فيضيع الوقت في تجميعها من جديد كل مرة، وتختلف النتيجة من موظف لآخر، وتخرج مع من يترك الشركة.",
+    probH: "قبل سمارت كرو…",
+    probSub: "إنتاج متذبذب، وملفات مبعثرة",
+    probP: "كل مهمة روتينية تستنزف مواردك. المعرفة موجودة، لكنها مبعثرة بين الموظفين والملفات — فتُجمَع من جديد كل مرة، وتخرج مع من يترك الشركة.",
+    probQ: "وين السعر المعتمد؟ ماذا قلنا آخر مرة؟ أين ذلك الملف؟",
     prob1: "أين السعر المعتمد؟", prob2: "ماذا قلنا آخر مرة؟", prob3: "ما نبرة علامتنا؟", prob4: "أين ذلك الملف؟",
     stepsKicker: "كيف نعمل",
-    stepsH: "أربع خطوات، ويبدأ التنفيذ.",
-    step1t: "نمسح مسار عملك", step1p: "بدقّة، خطوة بخطوة — نفهم كيف يتدفّق العمل فعلاً.",
-    step2t: "نبني بنك معرفتك", step2p: "ناتج المسح: كل خبرة شركتك مجمّعة ومنظّمة في مكان واحد.",
-    step3t: "نركّب الأنظمة والوكلاء", step3p: "للأجزاء القابلة للأتمتة، ومهارات Claude تدعم 50–70% من أي دور مكتبي.",
-    step4t: "أنت تراجع وتعتمد", step4p: "كل شيء يمرّ عليك قبل أن يخرج. تبقى المسيطر.",
+    /* اسم الشريحة في القائمة والتذييل. كان «كيف نعمل» فصار في القائمة سطران
+       متطابقان تقريباً بعد أن صارت الشريحة الثانية «كيف نعمل؟» (2026-08-09). */
+    stepsNav: "رحلتك معنا",
+    stepsH: "رحلتك معنا، بأربع محطات…",
+    step1t: "مسح مسار العمل", step1p: "خطوة بخطوة، كما يجري العمل فعلاً.",
+    step2t: "نبني بنك معرفتك", step2p: "كل خبرة شركتك في مكان واحد.",
+    step3t: "نبني الأنظمة والوكلاء", step3p: "وكلاء هيرميس، مهارات Claude.",
+    step4t: "أنت تراجع وتعتمد", step4p: "الوكلاء ينفّذون، وأنت تعتمد.",
     benKicker: "لماذا سمارت كرو",
     benH: "نتائج تشوفها، لا وعود.",
-    ben1t: "الوقت يعود لفريقك", ben1p: "لا إعادة من الصفر — المهام تُنجز من بنك معرفتك في دقائق.",
-    ben2t: "تنفيذ لا يتوقف", ben2p: "أنظمة ووكلاء يعملون على مدار الساعة، حتى وأنت نائم.",
-    ben3t: "معرفتك تبقى لك", ben3p: "محفوظة في الشركة، لا تخرج مع من يترك العمل.",
-    ben4t: "أنت المسيطر", ben4p: "كل شيء يمرّ بمراجعتك واعتمادك قبل النشر.",
+    ben1t: "الوقت يعود لفريقك", ben1p: "المهمة تُنجز من بنك معرفتك في دقائق.",
+    ben2t: "تنفيذ لا يتوقف", ben2p: "أنظمة ووكلاء على مدار الساعة.",
+    ben3t: "معرفتك تبقى لك", ben3p: "تبقى في الشركة، لا تخرج مع أحد.",
+    ben4t: "أنت المسيطر", ben4p: "لا شيء يُنشر قبل اعتمادك.",
+    brandsH: "علامات تجارية نعتز بالعمل معها",
+    brandsP: "شريحة عملاء تمتد من ألمانيا وصولاً إلى الخليج العربي، خصوصاً في الكويت والسعودية.",
+    brandsNav: "عملاؤنا",
+    brandsSoon: "الشعارات قيد الإضافة",
     offerKicker: "ابدأ اليوم",
-    offerH: "مكالمة استكشافية مجانية.",
-    offerP: "30 دقيقة نفهم فيها عملك ونعطيك خطة أتمتة واضحة — بمعايير ألمانية وحماية بيانات أوروبية، وبدون أي التزام.",
+    offerH: "اسأل نفسك: ما لو تمت أتمتة نصف أعمال شركتك؟",
+    offerP: "هذا ليس مجرد افتراض. استكشف الممكن لترقية عمليات شركتك الآن، بمكالمة مجانية مع فريق الهندسة.",
     offer1: "مجانية بالكامل", offer2: "بدون أي التزام", offer3: "بخطة عملية تخرج فيها",
-    stream1: "أنظمة التشغيل", stream2: "التسويق وتأهيل العملاء", stream3: "بنك المعرفة ودعم الفريق",
-    belt1: ["جرد ومخزون", "متابعة الإنتاج الحيّ", "لوحات تشغيل", "سير عمل داخلي", "تقارير آلية", "متابعة مهام"],
-    belt2: ["إنتاج محتوى", "حملات فيديو AI", "حملات صور AI", "تأهيل العملاء", "فرز الليدز", "ردود آلية"],
-    belt3: ["بنك المعرفة", "مهارات Claude", "عروض عمل", "صياغة مستندات", "دعم الأدوار", "أرشفة منظّمة"],
+    areaEyebrow: "وكلاء سمارت كرو",
+    stream1: "أنظمة التشغيل", stream2: "التسويق وتأهيل العملاء", stream3: "وكلاء التنظيم والعمليات",
+    /* «عمليات مخصصة» آخر بند في كل قائمة عمداً: إشارة إلى أن المعروض أمثلة لا حصر */
+    belt1: ["جرد ومخزون", "متابعة الإنتاج الحيّ", "لوحات تشغيل", "سير عمل داخلي", "تقارير آلية", "متابعة مهام", "عمليات مخصصة"],
+    belt2: ["إنتاج محتوى", "توليد فيديوهات إعلانية", "توليد صور إعلانية", "تأهيل العملاء", "ردود آلية", "عمليات مخصصة"],
+    belt3: ["بنك المعرفة", "مهارات Claude", "عروض عمل", "صياغة مستندات", "دعم الأدوار", "أرشفة منظّمة", "عمليات مخصصة"],
     s2k: "الحل",
-    s2h: "نبني بنك معرفتك، ويشتغل فوقه كل شيء.",
-    s2p: "نبدأ بمسح دقيق لمسار عملك، فنجمع خبرتك المبعثرة في مكان واحد منظّم: منتجاتك، أسعارك، نبرتك، إجراءاتك، وأفضل ما نجح. بعده لا شيء يبدأ من الصفر — الأنظمة والوكلاء ومهارات Claude تسحب منه مباشرة، فتُنجز المهمة في دقائق بدل ساعات، بنفس الجودة، وتبقى معرفتك ملك الشركة.",
+    s2h: "بعد سمارت كرو",
+    s2sub: "نؤسس بنك معرفتك، ونبني فوق ذلك كل شيء",
+    s2p: "نجمع خبرتك المبعثرة في مكان واحد منظّم — وبعده لا شيء يبدأ من الصفر.",
+    s2q: "منتجاتكم، أسعاركم، نبرتكم، وتحديث تلقائي لبنك المعرفة.",
     clientsLabel: "مقرّنا فولفسبورغ، ألمانيا · مكرّسون لأعمال الخليج والشرق الأوسط",
+    proofH: "من فولفسبورغ إلى الخليج العربي",
+    proofP: "حماية بيانات بمعايير أوروبية",
+    proofNav: "مقرّنا",
+    addrLabel: "المقرّ",
+    addr1: "Rostocker Straße 11",
+    addr2: "38444, Wolfsburg",
     proofAria: "مؤشرات الثقة والخدمة",
-    proof1: "سنوات خبرة في بناء الأنظمة الرقمية",
+    proof1: "سنوات في بناء الأنظمة الرقمية",
     proof2: "حماية بيانات بمعايير أوروبية",
-    proof3: "مضاعفة إنتاجية خط الإنتاج بالمتابعة الحيّة",
-    proof4: "تنفيذ مستمر عبر الأنظمة والوكلاء",
+    proof3: "إنتاجية خط الإنتاج بالمتابعة الحيّة",
+    proof4: "تنفيذ لا يتوقف",
     footTag: "من فولفسبورغ إلى الخليج · أنظمة بمعايير أوروبية",
     toggle: "EN",
     ok: "حسنًا",
@@ -251,9 +285,13 @@ export const STRINGS: Record<Lang, Strings> = {
     navResults: "Results",
     navCta: "Start now",
     langAria: "التبديل إلى العربية",
+    howH: "How we work",
+    howA: "We double your team's output",
+    howB: "with agents built for your company",
+    howNav: "The agents",
     heroKicker: "SMARTCREW · AI SYSTEMS & AGENTS FOR YOUR COMPANY",
-    h1a: "Your team leads.",
-    h1b: "AI executes, without pause.",
+    h1a: "Your people lead.",
+    h1b: "AI executes.",
     sub: "Every task in your company starts from scratch, because its know-how is scattered across people and files. We gather it into one place, and build systems and agents on top that execute the repetitive work — while you approve.",
     heroCap1: "Builds your knowledge bank",
     heroCap2: "Runs your operations",
@@ -272,43 +310,59 @@ export const STRINGS: Record<Lang, Strings> = {
     calcAria: "Daily hours spent on repetitive tasks",
     calcHUnit: "h/day",
     calcOutPrefix: "That's ",
-    calcOutSuffix: " working hours lost to routine every year.",
-    cta: "Book a free discovery call",
+    calcOutSuffix: " hours a year on routine.",
+    cta: "Start now",
     micro: "30 minutes · Completely free · No commitment",
     trust: "Based in Wolfsburg, Germany · dedicated to Gulf & MENA businesses",
     probKicker: "THE PROBLEM",
-    probH: "Every task starts from scratch.",
-    probP: "Notice what happens when your company does a recurring task: a proposal, an ad, a report, a reply to a client. The knowledge exists, but it's scattered across people, files, and chats — so time is lost gathering it again every time, the result differs from one employee to the next, and it walks out the door with whoever leaves.",
+    probH: "Before SmartCrew…",
+    probSub: "Uneven output, scattered files",
+    probP: "Every routine task drains your resources. The knowledge exists, but it's scattered across people and files — so it's gathered again every time, and it walks out with whoever leaves.",
+    probQ: "Where's the approved price? What did we say last time? Where's that file?",
     prob1: "Where's the approved price?", prob2: "What did we say last time?", prob3: "What's our brand voice?", prob4: "Where's that file?",
     stepsKicker: "HOW WE WORK",
-    stepsH: "Four steps, and execution begins.",
-    step1t: "We map your workflow", step1p: "Precisely, step by step — how the work truly flows.",
-    step2t: "We build your knowledge bank", step2p: "The output of the mapping: all your know-how, gathered and organized in one place.",
-    step3t: "We install systems & agents", step3p: "For the automatable parts, with Claude Skills supporting 50–70% of any desk role.",
-    step4t: "You review & approve", step4p: "Everything passes you before it goes out. You stay in control.",
+    stepsNav: "Your journey",
+    stepsH: "Your journey with us, in four stops…",
+    step1t: "Mapping the workflow", step1p: "Step by step, how the work truly flows.",
+    step2t: "We build your knowledge bank", step2p: "All your know-how in one place.",
+    step3t: "We build the systems & agents", step3p: "Hermes agents, Claude Skills.",
+    step4t: "You review & approve", step4p: "The agents execute, you approve.",
     benKicker: "WHY SMARTCREW",
     benH: "Results you can see, not promises.",
-    ben1t: "Your team's time, back", ben1p: "No starting from scratch — tasks are done from your knowledge bank in minutes.",
-    ben2t: "Execution that never stops", ben2p: "Systems and agents work around the clock, even while you sleep.",
-    ben3t: "Your knowledge stays yours", ben3p: "Kept inside the company, it doesn't leave with whoever quits.",
-    ben4t: "You stay in control", ben4p: "Everything passes your review and approval before it goes out.",
+    ben1t: "Your team's time, back", ben1p: "Tasks are done from your knowledge bank in minutes.",
+    ben2t: "Execution that never stops", ben2p: "Systems and agents, around the clock.",
+    ben3t: "Your knowledge stays yours", ben3p: "It stays in the company, it leaves with no one.",
+    ben4t: "You stay in control", ben4p: "Nothing is published before you approve it.",
+    brandsH: "Brands we're proud to work with",
+    brandsP: "A client base reaching from Germany to the Arabian Gulf — Kuwait and Saudi Arabia in particular.",
+    brandsNav: "Our clients",
+    brandsSoon: "Logos being added",
     offerKicker: "START TODAY",
-    offerH: "A free discovery call.",
-    offerP: "30 minutes to understand your business and give you a clear automation plan — built to German standards with European data protection, and no commitment.",
+    offerH: "Ask yourself: what if half your company's work ran itself?",
+    offerP: "This isn't hypothetical. Explore what's possible for your operation now, in a free call with the engineering team.",
     offer1: "Completely free", offer2: "No commitment", offer3: "A practical plan to keep",
-    stream1: "Operations systems", stream2: "Marketing & lead qualification", stream3: "Knowledge bank & team",
-    belt1: ["Inventory & stock", "Live production tracking", "Ops dashboards", "Internal workflow", "Automated reports", "Task tracking"],
-    belt2: ["Content production", "AI video ads", "AI image ads", "Lead qualification", "Lead sorting", "Auto replies"],
-    belt3: ["Knowledge bank", "Claude Skills", "Proposals", "Document drafting", "Role support", "Structured archive"],
+    areaEyebrow: "SmartCrew agents",
+    stream1: "Operations systems", stream2: "Marketing & lead qualification", stream3: "Organization & operations agents",
+    belt1: ["Inventory & stock", "Live production tracking", "Ops dashboards", "Internal workflow", "Automated reports", "Task tracking", "Custom operations"],
+    belt2: ["Content production", "Ad video generation", "Ad image generation", "Lead qualification", "Auto replies", "Custom operations"],
+    belt3: ["Knowledge bank", "Claude Skills", "Proposals", "Document drafting", "Role support", "Structured archive", "Custom operations"],
     s2k: "THE SOLUTION",
-    s2h: "We build your knowledge bank — everything runs on top of it.",
-    s2p: "We start with a precise scan of your workflow, then gather your scattered know-how into one organized place: your products, prices, voice, procedures, and what worked best. After that nothing starts from scratch — systems, agents, and Claude Skills draw from it directly, so a task is done in minutes instead of hours, at the same quality, and your knowledge stays the company's.",
+    s2h: "After SmartCrew",
+    s2sub: "We build your knowledge bank, and everything else on top of it",
+    s2p: "We gather your scattered know-how into one organized place — after that, nothing starts from scratch.",
+    s2q: "Your products, your prices, your voice — and a knowledge bank that updates itself.",
     clientsLabel: "Based in Wolfsburg, Germany · dedicated to Gulf & MENA businesses",
+    proofH: "From Wolfsburg to the Arabian Gulf",
+    proofP: "Data protection to European standards",
+    proofNav: "Our base",
+    addrLabel: "Head office",
+    addr1: "Rostocker Straße 11",
+    addr2: "38444, Wolfsburg",
     proofAria: "Service and trust indicators",
     proof1: "years building digital systems",
     proof2: "data protection to European standards",
-    proof3: "production doubled with live monitoring",
-    proof4: "continuous execution via systems & agents",
+    proof3: "line output with live monitoring",
+    proof4: "execution that never stops",
     footTag: "From Wolfsburg to the Gulf · systems built to European standards",
     toggle: "عربي",
     ok: "OK",
@@ -406,6 +460,9 @@ const clip = (name: string, portrait?: string): Clip => ({
 
 export const CLIPS: Record<string, Clip> = {
   home: clip("hero-robot", "hero-robot-v"),
+  /* «كيف نعمل؟» — إنسان خليجي وثلاثة وكلاء، أشرطة الحالة تجري على صدورهم.
+     لا كادر عمودي بعد: على الهاتف يعمل بالشريط 16:9 حتى يُولَّد. */
+  how: clip("crew-how"),
   /* الأرشيف — حالات غرفة واحدة: فوضى ← جمع ← ختم. الكادر العمودي لقطة
      مستقلة: الكاميرا تنظر بطول الممر بدل عرضه، لا قصّاً من الأفقي. */
   problem: clip("arc-chaos", "arc-chaos-v"),
