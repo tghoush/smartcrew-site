@@ -5,7 +5,7 @@ import { useLang } from "@/lib/lang-context";
 import { useEscape, useScrollLock } from "@/lib/motion";
 import { responseDelayMs } from "@/lib/chat-timing";
 import { WHATSAPP } from "@/lib/strings";
-import { ChatMark, Chevron, CloseMark, WhatsAppMark } from "./Marks";
+import { Chevron, CloseMark, WhatsAppMark } from "./Marks";
 
 interface Msg { who: "you" | "bot"; text: string }
 
@@ -99,7 +99,13 @@ export function HermesLaunch({ onOpen, hidden }: { onOpen: () => void; hidden: b
       aria-hidden={hidden ? true : undefined}
       tabIndex={hidden ? -1 : undefined}
     >
-      <ChatMark size={13} />
+      {/* الروبوت المتحرّك بدل أيقونة الفقاعة الساكنة. SVG بحركة SMIL داخله،
+          فيتحرّك من نفسه بلا أي مكتبة تشغيل — 3KB مضغوطاً، أخفّ من أيقونة.
+          و<img> لا <svg> مضمّن: يمنع تسرّب معرّفات التدرّجات (i1، i2…) إلى
+          مستند الصفحة حيث قد تصطدم بغيرها، ويُحمّل كسولاً، وتُلوّنه CSS من
+          الخارج. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="hermes-launch__bot" src="/assistant-robot.svg" alt="" aria-hidden="true" />
       <span>{t.mc.hermesName}</span>
     </button>
   );

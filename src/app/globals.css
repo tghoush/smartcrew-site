@@ -1132,6 +1132,22 @@ html.deck-live [data-in="true"] .tline__rule::after{
 .hermes-launch:hover{color:var(--white);border-color:rgba(240,240,250,.5)}
 @media (max-width:899px){.hermes-launch{padding:8px 12px}}
 
+/* الروبوت المتحرّك داخل الزرّ.
+
+   ‏grayscale يحوّله إلى رمادي الموقع: الأزرق كان سيصير أول لون تمييز على
+   موقع أحادي بالكامل، والانتباه هنا مصدره الحركة لا اللون — والحركة موجودة
+   في الملف نفسه. ‏brightness يعيد له السطوع الذي يبتلعه التحويل الرمادي.
+
+   ولإرجاع ألوانه الأصلية: احذف سطر filter وحده. لا شيء غيره يلزم. */
+.hermes-launch__bot{
+  width:20px;height:20px;flex:none;
+  filter:grayscale(1) brightness(1.55) contrast(1.1);
+  opacity:.9;
+  transition:filter .3s var(--ease), opacity .3s var(--ease);
+}
+.hermes-launch:hover .hermes-launch__bot{opacity:1}
+@media (max-width:899px){.hermes-launch__bot{width:18px;height:18px}}
+
 /* ---- لفت الانتباه إلى زرّ المساعد -------------------------------------
    الزرّ تابع بصرياً عمداً (قاعدة النداء الواحد)، فيمرّ عليه الزائر بلا أن
    يراه. الحلّ ليس تكبيره — بل حركة متقطّعة: الساكن يُهمَل والمتحرّك يُلتقط.
