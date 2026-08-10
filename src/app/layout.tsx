@@ -28,6 +28,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* يُشغّل حالة «إخفاء ثم ظهور» قبل أول رسم — بلا وميض، وبلا نص مخفي إن تعطّل الجافاسكربت */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('deck-live')" }} />
+        {/* مايكروسوفت كلاريتي — من يدخل، وماذا يفعل، وكم يبقى (خرائط حرارة
+            وتسجيل جلسات). السكربت غير متزامن فلا يؤخّر أول رسم، ومعرّف المشروع
+            ليس سرّاً (يظهر لأي زائر في مصدر الصفحة) فمكانه الكود لا .env. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};' +
+              't=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;' +
+              'y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);' +
+              '})(window, document, "clarity", "script", "y0cjt2dlkz");',
+          }}
+        />
       </head>
       <body>{children}</body>
     </html>

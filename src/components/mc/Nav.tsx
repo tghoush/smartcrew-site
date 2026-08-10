@@ -31,7 +31,9 @@ export function Nav({
 
       <div className="nav__links" aria-label={t.navLinksAria}>
         <a href="#knowledge">{t.navWork}</a>
-        <a href="#process">{t.navProcess}</a>
+        {/* «كيف نعمل» يقصد الآن الشريحة التي تحمل هذا الاسم حرفياً (الثانية)،
+            لا شريحة الخطوات الأربع في العمق — كان الرابط يقفز فوقها */}
+        <a href="#how">{t.navProcess}</a>
         <a href="#outcomes">{t.navResults}</a>
       </div>
 

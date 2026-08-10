@@ -20,30 +20,28 @@ export function Hero({ onCta }: { onCta: () => void }) {
         <Media {...CLIPS.home} scene="horizon" />
       }
     >
+      {/* الهيرو بعد التقصير (قرار صاحب المشروع 2026-08-09): سطر واحد ونداء واحد.
+          حُذف من هنا: فقرة الشرح · شريط الوسوم الثلاثة · السطر الدقيق تحت الزر ·
+          سطر «مقرّنا فولفسبورغ». نصوصها محفوظة كاملة في
+          docs/archive/strings-2026-08-09-before-shortening.ts.bak وما زالت في
+          strings.ts بلا استعمال — لا شيء ضاع. */}
       <div className="stack stack--wide">
         <h1 className="dsp h1 hero__h1">
           <span className="rv rv-wipe" style={{ ...stagger(0), display: "block" }}>{t.h1a}</span>
-          <span className="rv rv-wipe l2" style={{ ...stagger(1), display: "block" }}>{t.h1b}</span>
+          {/* السطران بنفس اللون والوزن تماماً — كان الثاني بلون --dim
+              فبدا باهتاً كأنه هامش (تصحيح المالك 2026-08-10) */}
+          <span className="rv rv-wipe" style={{ ...stagger(1), display: "block" }}>{t.h1b}</span>
         </h1>
 
-        <p className="lead rv" style={stagger(2)}>{t.sub}</p>
-
-        <div className="hero__caps rv" style={stagger(3)}>
-          <span>{t.heroCap1}</span>
-          <span>{t.heroCap2}</span>
-          <span>{t.heroCap3}</span>
-        </div>
-
-        <div className="hero__cta rv" style={stagger(4)}>
+        <div className="hero__cta rv" style={stagger(2)}>
           <button type="button" className="btn btn--solid btn--lg" onClick={onCta}>
             <span>{t.cta}</span>
             <Chevron size={13} />
           </button>
-          <span className="micro">{t.micro}</span>
         </div>
 
-        <div className="hero__foot rv" style={stagger(5)}>
-          <span className="hero__trust">{t.trust}</span>
+        {/* مؤشّر التمرير ليس نصّاً تسويقياً بل دلالة تنقّل — أبقيته، وأزيله بكلمة */}
+        <div className="hero__foot rv" style={stagger(3)}>
           <span className="cue">
             <span className="cue__line" aria-hidden="true" />
             <span className="label">{t.mc.scroll}</span>
