@@ -6,4 +6,7 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .leads-dev.jsonl
+.calls-dev.jsonl
 ENGINEER-HANDOVER-PRIVATE.md
+# صفحات الاقتراحات الداخلية (مش للموقع)
+public/_options/
