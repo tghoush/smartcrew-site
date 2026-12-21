@@ -10,6 +10,7 @@ import { LeadForm } from "../LeadForm";
 import { Hero, type CallChoice } from "./Hero";
 import { Employees } from "./Employees";
 import { Brain } from "./Brain";
+import { About } from "./About";
 import { Bridge, CallMe, Warp } from "./Extra";
 import { Burger, Chevrons, Close, WhatsApp } from "./Icons";
 
@@ -167,6 +168,7 @@ function Page() {
       <Employees onHire={openForm} />
       <Bridge />
       <Brain onCta={openForm} />
+      <About onCta={openForm} />
       <Clients />
       <Foot />
 

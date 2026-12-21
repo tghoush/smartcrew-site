@@ -9,7 +9,7 @@ const NUM = ["01", "02", "03", "03", "03"];
 
 /* القسم الثالث: الدماغ ثابت بأعلى الشاشة، والشرح تحته يتبدّل مع النزول
    (أو بالسحب يميناً ويساراً). خمس نقاط تضيء مرحلة مرحلة. */
-export function Brain({ onCta }: { onCta: () => void }) {
+export function Brain(_: { onCta?: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const orb = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -212,14 +212,6 @@ export function Brain({ onCta }: { onCta: () => void }) {
         </div>
       </div>
 
-      <div className="sc-promise">
-        <h2 className="sc-promise__h">{BRAIN.promise}</h2>
-        <p className="sc-promise__sub">{BRAIN.promiseSub}</p>
-        <button type="button" className="sc-glow" onClick={onCta}>
-          <span className="sc-glow__label">{BRAIN.cta}</span>
-          <span className="sc-glow__arrow"><ArrowLeft size={17} /></span>
-        </button>
-      </div>
     </section>
   );
 }

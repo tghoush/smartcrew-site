@@ -9,7 +9,7 @@ import { Close } from "./Icons";
    كل نزلة (عجلة، سحبة إصبع، سهم لوحة المفاتيح) تنقل للقسم التالي وتوصل على أوله بالزبط،
    وكل طلعة للقسم السابق. خطّ ضوء ينمو بنص الشاشة ويوصلك. القسم الأطول من الشاشة
    يُقرأ على مراحل، ومراحل «عقل الشركة» الخمس كل وحدة وقفة. */
-const SECTIONS = ".sc-hero-wrap, #employees, .sc-bridge, #brain, #clients, .sc-foot";
+const SECTIONS = ".sc-hero-wrap, #employees, .sc-bridge, #brain, #about, #founder, #clients, .sc-foot";
 const STAGES = 5; // مراحل عقل الشركة (Brain.tsx)
 
 function stops(): { y: number; el: Element | null }[] {
@@ -57,7 +57,7 @@ function fitAll() {
 }
 
 export function Warp() {
-  const [run, setRun] = useState<{ k: number; dir: 1 | -1 } | null>(null);
+  const [run, setRun] = useState<{ k: number; dir: 1 | -1; x?: number; h?: number } | null>(null);
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -87,7 +87,13 @@ export function Warp() {
       moving = true;
       const to = next.y;
       const D = still ? 0 : 640;
-      if (!still) setRun({ k: ++k, dir });
+      /* لقسم ثائر (12-22): الخط بينزل ورا ثائر بالزبط، مش بنص الشاشة */
+      const ph = dir === 1 && (next.el as HTMLElement | null)?.id === "about" ? document.querySelector(".sc-talk__photo") : null;
+      /* الخط بينزل لفوق راس ثائر ويوقف قبله بشوي: ما بيمرّ على وجهه أبداً */
+      const ab = ph ? (next.el as HTMLElement) : null;
+      const bx = ab ? ab.getBoundingClientRect().left + parseFloat(getComputedStyle(ab).getPropertyValue("--hx") || "0") + (ph as HTMLElement).offsetLeft : undefined;
+      const bh = ab ? Math.max(0, parseFloat(getComputedStyle(ab).getPropertyValue("--crown") || "0") - 14) : undefined;
+      if (!still) setRun({ k: ++k, dir, x: bx, h: bh });
       const t0 = performance.now();
       const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
       const step = (now: number) => {
@@ -152,7 +158,7 @@ export function Warp() {
 
   if (!run) return null;
   return (
-    <div key={run.k} className={`sc-beam sc-beam--${run.dir === 1 ? "down" : "up"}`} aria-hidden="true" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setRun(null); }}>
+    <div key={run.k} className={`sc-beam sc-beam--${run.dir === 1 ? "down" : "up"}`} style={run.x !== undefined ? ({ ["--bx" as string]: `${run.x}px`, ["--bh" as string]: `${run.h ?? 0}px` }) : undefined} aria-hidden="true" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setRun(null); }}>
       <i className="sc-beam__line" />
       <i className="sc-beam__head" />
     </div>
