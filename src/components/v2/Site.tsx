@@ -4,13 +4,13 @@ import "@/app/v2.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LangProvider } from "@/lib/lang-context";
 import { WHATSAPP } from "@/lib/strings";
-import { BRANDS } from "@/lib/brands";
 import { NAV } from "@/lib/v2-content";
 import { LeadForm } from "../LeadForm";
 import { Hero, type CallChoice } from "./Hero";
 import { Employees } from "./Employees";
 import { Brain } from "./Brain";
 import { About } from "./About";
+import { Reviews } from "./Reviews";
 import { Bridge, CallMe, Warp } from "./Extra";
 import { Burger, Chevrons, Close, WhatsApp } from "./Icons";
 
@@ -69,22 +69,6 @@ function TopBar({ onWrite }: { onWrite: () => void }) {
         </div>
       )}
     </header>
-  );
-}
-
-function Clients() {
-  return (
-    <section className="sc-clients" id="clients" aria-labelledby="clients-h">
-      <h2 id="clients-h" className="sc-eyebrow">عملاؤنا</h2>
-      <ul className="sc-clients__row">
-        {BRANDS.map((b) => (
-          <li key={b.file} style={{ ["--s" as string]: b.scale }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/brands/${b.file}.png`} alt={b.ar} loading="lazy" decoding="async" />
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -169,7 +153,7 @@ function Page() {
       <Bridge />
       <Brain onCta={openForm} />
       <About onCta={openForm} />
-      <Clients />
+      <Reviews onCta={openForm} />
       <Foot />
 
       <CallMe open={callOpen} onClose={closeCall} />

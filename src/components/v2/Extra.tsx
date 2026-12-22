@@ -93,7 +93,11 @@ export function Warp() {
       const ab = ph ? (next.el as HTMLElement) : null;
       const bx = ab ? ab.getBoundingClientRect().left + parseFloat(getComputedStyle(ab).getPropertyValue("--hx") || "0") + (ph as HTMLElement).offsetLeft : undefined;
       const bh = ab ? Math.max(0, parseFloat(getComputedStyle(ab).getPropertyValue("--crown") || "0") - 14) : undefined;
-      if (!still) setRun({ k: ++k, dir, x: bx, h: bh });
+      /* المراجعات (12-22): الخط بينزل لأوّل خط الضوّ اللي بيمرّ بالبطاقات */
+      const cl = dir === 1 && (next.el as HTMLElement | null)?.id === "clients" ? (next.el as HTMLElement) : null;
+      const cx = cl ? cl.getBoundingClientRect().left + parseFloat(cl.style.getPropertyValue("--sx") || "NaN") : NaN;
+      const cy = cl ? parseFloat(cl.style.getPropertyValue("--sy") || "NaN") : NaN;
+      if (!still) setRun({ k: ++k, dir, x: bx ?? (isNaN(cx) ? undefined : cx), h: bh ?? (isNaN(cy) ? undefined : cy) });
       const t0 = performance.now();
       const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
       const step = (now: number) => {
