@@ -9,7 +9,7 @@ import { Close } from "./Icons";
    كل نزلة (عجلة، سحبة إصبع، سهم لوحة المفاتيح) تنقل للقسم التالي وتوصل على أوله بالزبط،
    وكل طلعة للقسم السابق. خطّ ضوء ينمو بنص الشاشة ويوصلك. القسم الأطول من الشاشة
    يُقرأ على مراحل، ومراحل «عقل الشركة» الخمس كل وحدة وقفة. */
-const SECTIONS = ".sc-hero-wrap, #employees, .sc-bridge, #brain, #about, #founder, #clients, .sc-foot";
+const SECTIONS = ".sc-hero-wrap, #employees, .sc-bridge, #brain, #about, #founder, #clients, #faq, .sc-foot";
 const STAGES = 5; // مراحل عقل الشركة (Brain.tsx)
 
 function stops(): { y: number; el: Element | null }[] {
@@ -97,7 +97,9 @@ export function Warp() {
       const cl = dir === 1 && (next.el as HTMLElement | null)?.id === "clients" ? (next.el as HTMLElement) : null;
       const cx = cl ? cl.getBoundingClientRect().left + parseFloat(cl.style.getPropertyValue("--sx") || "NaN") : NaN;
       const cy = cl ? parseFloat(cl.style.getPropertyValue("--sy") || "NaN") : NaN;
-      if (!still) setRun({ k: ++k, dir, x: bx ?? (isNaN(cx) ? undefined : cx), h: bh ?? (isNaN(cy) ? undefined : cy) });
+      /* للأسئلة (12-22): ما في خط من نص الشاشة؛ خط المراجعات نفسه بيكمّل نازل لهناك */
+      const toFaq = dir === 1 && (next.el as HTMLElement | null)?.id === "faq";
+      if (!still && !toFaq) setRun({ k: ++k, dir, x: bx ?? (isNaN(cx) ? undefined : cx), h: bh ?? (isNaN(cy) ? undefined : cy) });
       const t0 = performance.now();
       const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
       const step = (now: number) => {

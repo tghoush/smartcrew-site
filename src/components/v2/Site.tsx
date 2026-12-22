@@ -11,6 +11,7 @@ import { Employees } from "./Employees";
 import { Brain } from "./Brain";
 import { About } from "./About";
 import { Reviews } from "./Reviews";
+import { Faq } from "./Faq";
 import { Bridge, CallMe, Warp } from "./Extra";
 import { Burger, Chevrons, Close, WhatsApp } from "./Icons";
 
@@ -154,6 +155,7 @@ function Page() {
       <Brain onCta={openForm} />
       <About onCta={openForm} />
       <Reviews onCta={openForm} />
+      <Faq onWrite={write} />
       <Foot />
 
       <CallMe open={callOpen} onClose={closeCall} />

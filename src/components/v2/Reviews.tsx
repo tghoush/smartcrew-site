@@ -17,6 +17,8 @@ export function Reviews({ onCta }: { onCta: () => void }) {
   const base = useRef<SVGPathElement>(null);
   const tails = useRef<(SVGPathElement | null)[]>([]);
   const head = useRef<SVGGElement>(null);
+  const exit = useRef<HTMLElement>(null);
+  const redraw = useRef<() => void>(() => {});
 
   /* نفس ضوّ الخط اللي بينزل بين الأقسام: راس أبيض بيلمع وورا ذيل ضوّ بيخفت.
      أول مرة الراس بيرسم الخط وراه، وبعدين بيضل يمشي عليه من أوله لآخره. */
@@ -81,21 +83,32 @@ export function Reviews({ onCta }: { onCta: () => void }) {
       const T = els[0].offsetTop - an.offsetTop, B = T + els[0].offsetHeight;
       const L = cs.map((c) => c.left - a0.left), Rt = cs.map((c) => c.right - a0.left);
       const x0 = Rt[0] + o, g1 = (L[0] + Rt[1]) / 2, g2 = (L[1] + Rt[2]) / 2, xe = L[2] - o;
-      const top = -an.offsetTop, bot = B + o;
+      /* 12-22 (4): الخط بيدخل من فوق على البطاقة الأولى، وبيطلع من تحت الأخيرة نازل للقسم اللي بعده */
+      const top = T - o - rad - 8, bot = B + o, end = ul.clientHeight - an.offsetTop + 2;
       const X = (v: number) => v.toFixed(1);
       const d = [
-        `M${X(x0)} ${top}`, `V${bot - rad}`, `A${rad} ${rad} 0 0 1 ${X(x0 - rad)} ${bot}`,
-        `H${X(g1 + rad)}`, `A${rad} ${rad} 0 0 1 ${X(g1)} ${bot - rad}`,
-        `V${T - o + rad}`, `A${rad} ${rad} 0 0 0 ${X(g1 - rad)} ${T - o}`,
-        `H${X(g2 + rad)}`, `A${rad} ${rad} 0 0 0 ${X(g2)} ${T - o + rad}`,
-        `V${bot - rad}`, `A${rad} ${rad} 0 0 1 ${X(g2 - rad)} ${bot}`,
-        `H${X(xe + rad)}`, `A${rad} ${rad} 0 0 1 ${X(xe)} ${bot - rad}`, `V${T - o}`,
+        `M${X(x0)} ${top}`, `V${T - o - rad}`, `A${rad} ${rad} 0 0 1 ${X(x0 - rad)} ${T - o}`,
+        `H${X(g1 + rad)}`, `A${rad} ${rad} 0 0 0 ${X(g1)} ${T - o + rad}`,
+        `V${bot - rad}`, `A${rad} ${rad} 0 0 1 ${X(g1 - rad)} ${bot}`,
+        `H${X(g2 + rad)}`, `A${rad} ${rad} 0 0 1 ${X(g2)} ${bot - rad}`,
+        `V${T - o + rad}`, `A${rad} ${rad} 0 0 0 ${X(g2 - rad)} ${T - o}`,
+        `H${X(xe + rad)}`, `A${rad} ${rad} 0 0 0 ${X(xe)} ${T - o + rad}`, `V${end}`,
       ].join(" ");
       setSnake(d);
+      const sr = sec.getBoundingClientRect(), ur = ul.getBoundingClientRect();
       /* الخط النازل من القسم اللي فوق بيوصل لأوّل الأفعى بالزبط */
-      sec.style.setProperty("--sx", `${cs[0].right + o - sec.getBoundingClientRect().left}px`);
-      sec.style.setProperty("--sy", `${ul.getBoundingClientRect().top - sec.getBoundingClientRect().top}px`);
+      sec.style.setProperty("--sx", `${cs[0].right + o - sr.left}px`);
+      sec.style.setProperty("--sy", `${ur.top - sr.top + top + an.offsetTop}px`);
+      /* ومن آخر الأفعى بيكمّل خط لتحت القسم (على الموبايل البطاقة الأخيرة ممكن تكون برّا الشاشة: بيلصق بالطرف) */
+      const ex = exit.current;
+      if (ex) {
+        const xx = Math.min(sr.width - 10, Math.max(10, cs[2].left - o - sr.left));
+        ex.style.left = `${xx - 1}px`;
+        ex.style.top = `${ur.bottom - sr.top}px`;
+        ex.style.height = `${sr.bottom - ur.bottom}px`;
+      }
     };
+    redraw.current = draw;
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(ul);
@@ -116,6 +129,7 @@ export function Reviews({ onCta }: { onCta: () => void }) {
     if (!r) return;
     const w = r.firstElementChild?.getBoundingClientRect().width || 1;
     setAt(Math.min(R.items.length - 1, Math.round(Math.abs(r.scrollLeft) / (w + 14))));
+    redraw.current();
   };
   const goTo = (i: number) => {
     const r = row.current;
@@ -177,6 +191,7 @@ export function Reviews({ onCta }: { onCta: () => void }) {
           )}
         </li>
       </ul>
+      <i className="sc-rev__exit" ref={exit} aria-hidden="true" />
       <div className="sc-rev__dots" aria-hidden="true">
         {R.items.map((it, i) => <button key={it.name} type="button" tabIndex={-1} className={i === at ? "is-on" : ""} onClick={() => goTo(i)} />)}
       </div>
